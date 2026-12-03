@@ -70,6 +70,7 @@ function Test-Running($srv) {
 function Save-State {
   $state = @{}
   foreach ($s in $servers) { $state[$s.Id] = [bool]$s.Enabled }
+  $state["_theme"] = $script:ThemeMode
   ($state | ConvertTo-Json) | Set-Content -LiteralPath $StateFile -Encoding UTF8
 }
 
@@ -78,7 +79,7 @@ function Load-State {
   try {
     $obj = Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json
     $h = @{}
-    foreach ($p in $obj.PSObject.Properties) { $h[$p.Name] = [bool]$p.Value }
+    foreach ($p in $obj.PSObject.Properties) { if ($p.Name -eq "_theme") { $script:ThemeMode = [string]$p.Value } else { $h[$p.Name] = [bool]$p.Value } }
     return $h
   } catch { return @{} }
 }
@@ -128,10 +129,40 @@ $mutex = New-Object System.Threading.Mutex($true, "Local\MSClassicTray", [ref]$c
 if (-not $created) { exit 0 }
 
 [System.Windows.Forms.Application]::EnableVisualStyles()
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinition (Get-Content -LiteralPath (Join-Path $Root "theme.cs") -Raw)
+
+# Theme: "auto" follows Windows (Settings > Personalization > Colors > Choose your mode), or "dark" / "light".
+$script:ThemeMode = "auto"
+function Get-WindowsIsDark {
+  try {
+    $v = (Get-ItemProperty -Path "HKCU:SoftwareMicrosoftWindowsCurrentVersionThemesPersonalize" -Name AppsUseLightTheme -ErrorAction Stop).AppsUseLightTheme
+    return ($v -eq 0)
+  } catch { return $true }
+}
+function Get-EffectiveDark {
+  if ($script:ThemeMode -eq "dark") { return $true }
+  if ($script:ThemeMode -eq "light") { return $false }
+  return (Get-WindowsIsDark)
+}
+$renderer = New-Object ThemedMenuRenderer
 $ctx = New-Object System.Windows.Forms.ApplicationContext
 $tray = New-Object System.Windows.Forms.NotifyIcon
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $menu.ShowImageMargin = $true
+$menu.RenderMode = [System.Windows.Forms.ToolStripRenderMode]::Professional
+$menu.Renderer = $renderer
+$menu.Font = New-Object System.Drawing.Font "Segoe UI", 9.5
+function Apply-Theme {
+  if (Get-EffectiveDark) {
+    $renderer.Back = [System.Drawing.Color]::FromArgb(32, 32, 32); $renderer.Text = [System.Drawing.Color]::FromArgb(243, 243, 243)
+    $renderer.Dim = [System.Drawing.Color]::FromArgb(138, 138, 138); $renderer.Hover = [System.Drawing.Color]::FromArgb(64, 64, 64); $renderer.Line = [System.Drawing.Color]::FromArgb(72, 72, 72)
+  } else {
+    $renderer.Back = [System.Drawing.Color]::FromArgb(251, 251, 251); $renderer.Text = [System.Drawing.Color]::FromArgb(26, 26, 26)
+    $renderer.Dim = [System.Drawing.Color]::FromArgb(120, 120, 120); $renderer.Hover = [System.Drawing.Color]::FromArgb(226, 232, 240); $renderer.Line = [System.Drawing.Color]::FromArgb(208, 208, 208)
+  }
+  $menu.BackColor = $renderer.Back
+  $menu.ForeColor = $renderer.Text
+}
 
 # Icon: a round badge that is green when everything runs, amber when some run, grey when none run.
 function New-BadgeIcon([System.Drawing.Color]$color) {
@@ -185,7 +216,7 @@ function Rebuild-Menu {
     }
   }
   $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
-  $open = New-Object System.Windows.Forms.ToolStripMenuItem "Open the hub (planner and workbook)"
+  $open = New-Object System.Windows.Forms.ToolStripMenuItem "Open the Sin Builder"
   $open.Add_Click({ Start-Process "http://127.0.0.1:8770/sin-funding/planner.html" })
   $menu.Items.Add($open) | Out-Null
   foreach ($srv in $servers) {
@@ -211,6 +242,17 @@ function Rebuild-Menu {
   $auto.Checked = Test-AutostartInstalled
   $auto.Add_Click({ Set-Autostart (-not (Test-AutostartInstalled)); Rebuild-Menu })
   $menu.Items.Add($auto) | Out-Null
+  $themeMenu = New-Object System.Windows.Forms.ToolStripMenuItem "Theme"
+  foreach ($mode in "auto", "dark", "light") {
+    $label = switch ($mode) { "auto" { "Match Windows" } "dark" { "Dark" } default { "Light" } }
+    $ti = New-Object System.Windows.Forms.ToolStripMenuItem $label
+    $ti.Checked = ($script:ThemeMode -eq $mode)
+    $ti.Tag = $mode
+    $ti.Add_Click({ param($sender, $e) $script:ThemeMode = [string]$sender.Tag; Save-State; Apply-Theme; Rebuild-Menu })
+    $themeMenu.DropDownItems.Add($ti) | Out-Null
+  }
+  $menu.Items.Add($themeMenu) | Out-Null
+  $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
   $logs = New-Object System.Windows.Forms.ToolStripMenuItem "Open log folder"
   $logs.Add_Click({ Start-Process $LogDir })
   $menu.Items.Add($logs) | Out-Null
@@ -242,6 +284,7 @@ function Quit-Tray {
 }
 
 $tray.ContextMenuStrip = $menu
+$menu.Add_Opening({ Apply-Theme; Rebuild-Menu })
 $tray.Visible = $true
 $tray.Add_DoubleClick({ Start-Process "http://127.0.0.1:8770/sin-funding/planner.html" })
 
@@ -299,6 +342,7 @@ $health.Add_Tick({
 })
 $health.Start()
 
+Apply-Theme
 Update-Tray
 [System.Windows.Forms.Application]::Run($ctx)
 
