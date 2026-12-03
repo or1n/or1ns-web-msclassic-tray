@@ -44,12 +44,15 @@ function Get-NodeExe {
 
 # Who is using a port (name and process id), so the menu can offer to close it.
 function Get-PortOwner([int]$Port) {
-  try {
-    $c = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop | Select-Object -First 1
-    $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue
-    $name = "unknown"; if ($p) { $name = $p.ProcessName }
-    return [pscustomobject]@{ Id = [int]$c.OwningProcess; Name = $name }
-  } catch { return [pscustomobject]@{ Id = 0; Name = "unknown" } }
+  # netstat shows the owner even when Get-NetTCPConnection does not (it reported 0 for these listeners).
+  $pidFound = 0
+  foreach ($line in (netstat.exe -ano -p TCP)) {
+    if ($line -match ('^s*TCPs+S+:' + $Port + 's+S+s+LISTENINGs+(d+)s*$')) { $pidFound = [int]$Matches[1]; break }
+  }
+  if ($pidFound -le 0) { return [pscustomobject]@{ Id = 0; Name = "unknown" } }
+  $p = Get-Process -Id $pidFound -ErrorAction SilentlyContinue
+  $name = "unknown"; if ($p) { $name = $p.ProcessName }
+  return [pscustomobject]@{ Id = $pidFound; Name = $name }
 }
 
 # Closes the other program that holds the port, after you confirm. Never closes system processes (id 4 and below).
@@ -66,11 +69,36 @@ function Force-Start([string]$id) {
   Update-Tray
 }
 
+# A node "server.mjs" already on the port is one of our own servers (left over from an earlier tray). Take it over
+# instead of reporting a conflict, so the tray can stop, restart and watch it.
+function Try-Adopt($srv) {
+  # 1) the pid this tray saved last time; 2) for the hub, the pid it reports itself (the owner lookup by port is unreliable here)
+  $candidates = @()
+  if ($script:SavedPids.ContainsKey($srv.Id)) { $candidates += [int]$script:SavedPids[$srv.Id] }
+  $path = "/__pid"
+  if ($srv.Id -eq "hub") { $path = "/api/version" }
+  try {
+    $v = Invoke-RestMethod -Uri ("http://127.0.0.1:" + $srv.Port + $path) -TimeoutSec 2
+    if ($v.pid) { $candidates += [int]$v.pid }
+  } catch { }
+  foreach ($candidate in $candidates) {
+    if ($candidate -le 4) { continue }
+    $p = Get-Process -Id $candidate -ErrorAction SilentlyContinue
+    if (-not $p -or $p.ProcessName -ne "node") { continue }
+    $cmd = (Get-CimInstance Win32_Process -Filter ("ProcessId=" + $candidate) -ErrorAction SilentlyContinue).CommandLine
+    if ($cmd -notmatch "server") { continue }
+    $srv.Proc = $p; $srv.Enabled = $true; $srv.LastError = ""; $srv.Blocker = $null
+    return $true
+  }
+  return $false
+}
+
 # Shows right away (without starting anything) which servers have a foreign program on their port.
 function Refresh-Blockers {
   foreach ($srv in $servers) {
     if (Test-Running $srv) { $srv.Blocker = $null; continue }
     if (Test-PortOpen $srv.Port) {
+      if (Try-Adopt $srv) { continue }
       $owner = Get-PortOwner $srv.Port
       $srv.Blocker = $owner.Id; $srv.BlockerName = $owner.Name
       $srv.LastError = "Port $($srv.Port) is used by '$($owner.Name)' (process $($owner.Id))."
@@ -81,6 +109,7 @@ function Refresh-Blockers {
 function Start-Server($srv) {
   if ($srv.Proc -and -not $srv.Proc.HasExited) { return }
   if (Test-PortOpen $srv.Port) {
+    if (Try-Adopt $srv) { return }
     $owner = Get-PortOwner $srv.Port
     $srv.Blocker = $owner.Id; $srv.BlockerName = $owner.Name
     $srv.LastError = "Port $($srv.Port) is used by '$($owner.Name)' (process $($owner.Id))."
@@ -113,6 +142,9 @@ function Save-State {
   $state = @{}
   foreach ($s in $servers) { $state[$s.Id] = [bool]$s.Enabled }
   $state["_theme"] = $script:ThemeMode
+  $pids = @{}
+  foreach ($s2 in $servers) { if (Test-Running $s2) { $pids[$s2.Id] = $s2.Proc.Id } }
+  $state["_pids"] = $pids
   ($state | ConvertTo-Json) | Set-Content -LiteralPath $StateFile -Encoding UTF8
 }
 
@@ -121,7 +153,7 @@ function Load-State {
   try {
     $obj = Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json
     $h = @{}
-    foreach ($p in $obj.PSObject.Properties) { if ($p.Name -eq "_theme") { $script:ThemeMode = [string]$p.Value } else { $h[$p.Name] = [bool]$p.Value } }
+    foreach ($p in $obj.PSObject.Properties) { if ($p.Name -eq "_theme") { $script:ThemeMode = [string]$p.Value } elseif ($p.Name -eq "_pids") { foreach ($q in $p.Value.PSObject.Properties) { $script:SavedPids[$q.Name] = [int]$q.Value } } else { $h[$p.Name] = [bool]$p.Value } }
     return $h
   } catch { return @{} }
 }
@@ -175,6 +207,7 @@ Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing -TypeDefinit
 
 # Theme: "auto" follows Windows (Settings > Personalization > Colors > Choose your mode), or "dark" / "light".
 $script:ThemeMode = "auto"
+$script:SavedPids = @{}
 function Get-WindowsIsDark {
   try {
     $v = (Get-ItemProperty -Path "HKCU:SoftwareMicrosoftWindowsCurrentVersionThemesPersonalize" -Name AppsUseLightTheme -ErrorAction Stop).AppsUseLightTheme
@@ -375,6 +408,33 @@ foreach ($srv in $servers) {
   }
 }
 $timer.Start()
+
+# Auto restart by polling: when a server's code files change, that server restarts (more reliable than file events).
+function Get-CodeStamp($folder) {
+  $m = Get-ChildItem -LiteralPath $folder -Recurse -File -Include *.mjs,*.js -ErrorAction SilentlyContinue |
+       Where-Object { $p = $_.FullName; -not ($p -like '*\assets\*' -or $p -like '*\data\*' -or $p -like '*\node_modules\*' -or $p -like '*\tests\*' -or $p -like '*\logs\*') } |
+       Measure-Object -Property LastWriteTimeUtc -Maximum
+  if ($m.Maximum) { return $m.Maximum.Ticks } else { return 0 }
+}
+foreach ($srvItem in $servers) { $srvItem | Add-Member -NotePropertyName Stamp -NotePropertyValue (Get-CodeStamp $srvItem.Folder) -Force }
+$watchTimer = New-Object System.Windows.Forms.Timer
+$watchTimer.Interval = 4000
+$watchTimer.Add_Tick({
+  try {
+  foreach ($s in $servers) {
+    $st = Get-CodeStamp $s.Folder
+    if ($st -ne $s.Stamp) {
+      $s.Stamp = $st
+      if (Test-Running $s) {
+        Restart-Server $s
+        $tray.ShowBalloonTip(2500, "MSClassic", "$($s.Name) restarted after a change.", [System.Windows.Forms.ToolTipIcon]::Info)
+      }
+    }
+  }
+  Update-Tray
+  } catch { Add-Content -LiteralPath (Join-Path $LogDir "tray.err.log") -Value ("{0} watcher: {1}" -f (Get-Date -Format s), $_.Exception.Message) }
+})
+$watchTimer.Start()
 
 # Health check: a server that died is marked stopped, and the icon follows.
 $health = New-Object System.Windows.Forms.Timer
