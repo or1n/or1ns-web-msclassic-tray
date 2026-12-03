@@ -21,7 +21,7 @@ foreach ($s in $config.servers) {
   $servers += [pscustomobject]@{
     Id = $s.id; Name = $s.name; Folder = $folder; Script = $s.script; Port = [int]$s.port
     Open = $s.open; Watch = @($s.watch | ForEach-Object { [System.IO.Path]::GetFullPath((Join-Path $Root $_)) })
-    Proc = $null; Enabled = $false; Restarting = $false; LastError = ""
+    Proc = $null; Enabled = $false; Restarting = $false; LastError = ""; Blocker = $null; BlockerName = ""
   }
 }
 
@@ -42,9 +42,50 @@ function Get-NodeExe {
   throw "Node.js is not on PATH. Install Node 18 or newer."
 }
 
+# Who is using a port (name and process id), so the menu can offer to close it.
+function Get-PortOwner([int]$Port) {
+  try {
+    $c = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop | Select-Object -First 1
+    $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue
+    $name = "unknown"; if ($p) { $name = $p.ProcessName }
+    return [pscustomobject]@{ Id = [int]$c.OwningProcess; Name = $name }
+  } catch { return [pscustomobject]@{ Id = 0; Name = "unknown" } }
+}
+
+# Closes the other program that holds the port, after you confirm. Never closes system processes (id 4 and below).
+function Force-Start([string]$id) {
+  $srv = $servers | Where-Object { $_.Id -eq $id }
+  if (-not $srv -or -not $srv.Blocker -or [int]$srv.Blocker -le 4) { return }
+  $answer = [System.Windows.Forms.MessageBox]::Show("Close '$($srv.BlockerName)' (process $($srv.Blocker)) so $($srv.Name) can start on port $($srv.Port)?", "MSClassic", "YesNo", "Question")
+  if ($answer -ne [System.Windows.Forms.DialogResult]::Yes) { return }
+  Stop-Process -Id ([int]$srv.Blocker) -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Milliseconds 800
+  $srv.Blocker = $null; $srv.BlockerName = ""
+  Start-Server $srv
+  Save-State
+  Update-Tray
+}
+
+# Shows right away (without starting anything) which servers have a foreign program on their port.
+function Refresh-Blockers {
+  foreach ($srv in $servers) {
+    if (Test-Running $srv) { $srv.Blocker = $null; continue }
+    if (Test-PortOpen $srv.Port) {
+      $owner = Get-PortOwner $srv.Port
+      $srv.Blocker = $owner.Id; $srv.BlockerName = $owner.Name
+      $srv.LastError = "Port $($srv.Port) is used by '$($owner.Name)' (process $($owner.Id))."
+    } elseif ($srv.Blocker) { $srv.Blocker = $null; $srv.LastError = "" }
+  }
+}
+
 function Start-Server($srv) {
   if ($srv.Proc -and -not $srv.Proc.HasExited) { return }
-  if (Test-PortOpen $srv.Port) { $srv.LastError = "Port $($srv.Port) is already in use by another program."; return }
+  if (Test-PortOpen $srv.Port) {
+    $owner = Get-PortOwner $srv.Port
+    $srv.Blocker = $owner.Id; $srv.BlockerName = $owner.Name
+    $srv.LastError = "Port $($srv.Port) is used by '$($owner.Name)' (process $($owner.Id))."
+    return
+  }
   $out = Join-Path $LogDir "$($srv.Id).log"
   $err = Join-Path $LogDir "$($srv.Id).err.log"
   $p = Start-Process -FilePath (Get-NodeExe) -ArgumentList @($srv.Script) -WorkingDirectory $srv.Folder `
@@ -52,6 +93,7 @@ function Start-Server($srv) {
   $srv.Proc = $p
   $srv.Enabled = $true
   $srv.LastError = ""
+  $srv.Blocker = $null
 }
 
 function Stop-Server($srv) {
@@ -213,6 +255,12 @@ function Rebuild-Menu {
       $warn.Text = "   " + $srv.LastError
       $warn.Enabled = $false
       $menu.Items.Add($warn) | Out-Null
+      if ($srv.Blocker) {
+        $fix = New-Object System.Windows.Forms.ToolStripMenuItem ("Close '" + $srv.BlockerName + "' and start " + $srv.Name + "...")
+        $fix.Tag = $srv.Id
+        $fix.Add_Click({ param($sender, $e) Force-Start $sender.Tag })
+        $menu.Items.Add($fix) | Out-Null
+      }
     }
   }
   $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
@@ -284,10 +332,11 @@ function Quit-Tray {
 }
 
 $tray.ContextMenuStrip = $menu
-$menu.Add_Opening({ Apply-Theme; Rebuild-Menu })
+$menu.Add_Opening({ Refresh-Blockers; Apply-Theme; Rebuild-Menu })
 $tray.Visible = $true
 $tray.Add_DoubleClick({ Start-Process "http://127.0.0.1:8770/sin-funding/planner.html" })
 
+Refresh-Blockers
 # Restore the servers that were on last time.
 $saved = Load-State
 foreach ($s in $servers) { if ($saved.ContainsKey($s.Id) -and $saved[$s.Id]) { Start-Server $s } }
