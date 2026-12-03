@@ -2,7 +2,7 @@
   "servers": [
     {
       "id": "potions",
-      "name": "Pot Checker",
+      "name": "Potion Market",
       "folder": "..\\potions",
       "script": "server.mjs",
       "port": 8765,
@@ -11,7 +11,7 @@
     },
     {
       "id": "cash",
-      "name": "Cash Portfolio",
+      "name": "NX Portfolio",
       "folder": "..\\cash-portfolio",
       "script": "server.mjs",
       "port": 8766,
@@ -20,7 +20,7 @@
     },
     {
       "id": "hub",
-      "name": "Sin Funding hub",
+      "name": "Sin Builder hub",
       "folder": "..\\hub",
       "script": "server.mjs",
       "port": 8770,
