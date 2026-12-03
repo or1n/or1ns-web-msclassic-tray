@@ -1,0 +1,306 @@
+# MSClassic tray: runs the MapleStory servers in the background with a taskbar icon. No console window.
+# Windows PowerShell 5.1 and .NET Windows Forms only (built into Windows; nothing to install).
+# -SelfTest starts each server, checks its port, stops it again, and prints the result (no window).
+param([switch]$SelfTest)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
+$Root = $PSScriptRoot
+$LogDir = Join-Path $Root "logs"
+$StateFile = Join-Path $Root "state.json"
+$ConfigFile = Join-Path $Root "config.json"
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+
+$config = Get-Content -LiteralPath $ConfigFile -Raw | ConvertFrom-Json
+$servers = @()
+foreach ($s in $config.servers) {
+  $folder = [System.IO.Path]::GetFullPath((Join-Path $Root $s.folder))
+  $servers += [pscustomobject]@{
+    Id = $s.id; Name = $s.name; Folder = $folder; Script = $s.script; Port = [int]$s.port
+    Open = $s.open; Watch = @($s.watch | ForEach-Object { [System.IO.Path]::GetFullPath((Join-Path $Root $_)) })
+    Proc = $null; Enabled = $false; Restarting = $false; LastError = ""
+  }
+}
+
+# ---- helpers ----
+function Test-PortOpen([int]$Port) {
+  $client = New-Object System.Net.Sockets.TcpClient
+  try {
+    $async = $client.BeginConnect("127.0.0.1", $Port, $null, $null)
+    $ok = $async.AsyncWaitHandle.WaitOne(300)
+    if ($ok -and $client.Connected) { $client.EndConnect($async); return $true }
+    return $false
+  } catch { return $false } finally { $client.Close() }
+}
+
+function Get-NodeExe {
+  $cmd = Get-Command node -ErrorAction SilentlyContinue
+  if ($cmd) { return $cmd.Source }
+  throw "Node.js is not on PATH. Install Node 18 or newer."
+}
+
+function Start-Server($srv) {
+  if ($srv.Proc -and -not $srv.Proc.HasExited) { return }
+  if (Test-PortOpen $srv.Port) { $srv.LastError = "Port $($srv.Port) is already in use by another program."; return }
+  $out = Join-Path $LogDir "$($srv.Id).log"
+  $err = Join-Path $LogDir "$($srv.Id).err.log"
+  $p = Start-Process -FilePath (Get-NodeExe) -ArgumentList @($srv.Script) -WorkingDirectory $srv.Folder `
+        -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
+  $srv.Proc = $p
+  $srv.Enabled = $true
+  $srv.LastError = ""
+}
+
+function Stop-Server($srv) {
+  $srv.Enabled = $false
+  if ($srv.Proc -and -not $srv.Proc.HasExited) {
+    # Only the process this tray started (and its children), never anything else.
+    & taskkill.exe /PID $srv.Proc.Id /T /F | Out-Null
+  }
+  $srv.Proc = $null
+}
+
+function Test-Running($srv) {
+  return ($srv.Proc -ne $null -and -not $srv.Proc.HasExited)
+}
+
+function Save-State {
+  $state = @{}
+  foreach ($s in $servers) { $state[$s.Id] = [bool]$s.Enabled }
+  ($state | ConvertTo-Json) | Set-Content -LiteralPath $StateFile -Encoding UTF8
+}
+
+function Load-State {
+  if (-not (Test-Path -LiteralPath $StateFile)) { return @{} }
+  try {
+    $obj = Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json
+    $h = @{}
+    foreach ($p in $obj.PSObject.Properties) { $h[$p.Name] = [bool]$p.Value }
+    return $h
+  } catch { return @{} }
+}
+
+function Test-AutostartInstalled {
+  $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "MSClassic Tray.lnk"
+  return (Test-Path -LiteralPath $lnk)
+}
+
+function Set-Autostart([bool]$on) {
+  $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "MSClassic Tray.lnk"
+  if ($on) {
+    $shell = New-Object -ComObject WScript.Shell
+    $sc = $shell.CreateShortcut($lnk)
+    $sc.TargetPath = Join-Path $env:WINDIR "System32\wscript.exe"
+    $sc.Arguments = '"' + (Join-Path $Root "Start Tray.vbs") + '"'
+    $sc.WorkingDirectory = $Root
+    $sc.Description = "MSClassic tray (starts with Windows)"
+    $sc.Save()
+  } elseif (Test-Path -LiteralPath $lnk) {
+    Remove-Item -LiteralPath $lnk -Force
+  }
+}
+
+# ---- self test (no window) ----
+if ($SelfTest) {
+  $allOk = $true
+  foreach ($srv in $servers) {
+    Start-Server $srv
+    $up = $false
+    for ($i = 0; $i -lt 40 -and -not $up; $i++) { Start-Sleep -Milliseconds 250; $up = Test-PortOpen $srv.Port }
+    Stop-Server $srv
+    $downAfter = $false
+    Start-Sleep -Milliseconds 500
+    $downAfter = -not (Test-PortOpen $srv.Port)
+    $ok = $up -and $downAfter
+    if (-not $ok) { $allOk = $false }
+    "{0,-18} start: {1,-5} stop: {2,-5} {3}" -f $srv.Name, $up, $downAfter, $srv.LastError
+  }
+  if ($allOk) { "SELFTEST OK" } else { "SELFTEST FAILED" }
+  exit ([int](-not $allOk))
+}
+
+# ---- single instance ----
+$created = $false
+$mutex = New-Object System.Threading.Mutex($true, "Local\MSClassicTray", [ref]$created)
+if (-not $created) { exit 0 }
+
+[System.Windows.Forms.Application]::EnableVisualStyles()
+$ctx = New-Object System.Windows.Forms.ApplicationContext
+$tray = New-Object System.Windows.Forms.NotifyIcon
+$menu = New-Object System.Windows.Forms.ContextMenuStrip
+$menu.ShowImageMargin = $true
+
+# Icon: a round badge that is green when everything runs, amber when some run, grey when none run.
+function New-BadgeIcon([System.Drawing.Color]$color) {
+  $bmp = New-Object System.Drawing.Bitmap 32, 32
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $g.Clear([System.Drawing.Color]::Transparent)
+  $brush = New-Object System.Drawing.SolidBrush $color
+  $g.FillEllipse($brush, 2, 2, 28, 28)
+  $font = New-Object System.Drawing.Font "Segoe UI", 14, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
+  $fmt = New-Object System.Drawing.StringFormat
+  $fmt.Alignment = [System.Drawing.StringAlignment]::Center
+  $fmt.LineAlignment = [System.Drawing.StringAlignment]::Center
+  $g.DrawString("M", $font, [System.Drawing.Brushes]::White, (New-Object System.Drawing.RectangleF 0, 0, 32, 32), $fmt)
+  $icon = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
+  $g.Dispose(); $brush.Dispose(); $font.Dispose(); $bmp.Dispose()
+  return $icon
+}
+
+$iconGreen = New-BadgeIcon ([System.Drawing.Color]::FromArgb(46, 160, 67))
+$iconAmber = New-BadgeIcon ([System.Drawing.Color]::FromArgb(212, 156, 40))
+$iconGrey  = New-BadgeIcon ([System.Drawing.Color]::FromArgb(110, 118, 129))
+
+function Update-Tray {
+  $running = @($servers | Where-Object { Test-Running $_ }).Count
+  if ($running -eq $servers.Count -and $running -gt 0) { $tray.Icon = $iconGreen }
+  elseif ($running -gt 0) { $tray.Icon = $iconAmber }
+  else { $tray.Icon = $iconGrey }
+  $tip = "MSClassic: $running of $($servers.Count) running"
+  if ($tip.Length -gt 63) { $tip = $tip.Substring(0, 63) }
+  $tray.Text = $tip
+  Rebuild-Menu
+}
+
+function Rebuild-Menu {
+  $menu.Items.Clear()
+  foreach ($srv in $servers) {
+    $item = New-Object System.Windows.Forms.ToolStripMenuItem
+    $state = if (Test-Running $srv) { "running" } elseif ($srv.LastError) { "error" } else { "stopped" }
+    $item.Text = "$($srv.Name)   :$($srv.Port)   $state"
+    $item.Checked = [bool](Test-Running $srv)
+    $item.CheckOnClick = $false
+    $item.Tag = $srv.Id
+    $item.Add_Click({ param($sender, $e) Toggle-Server $sender.Tag })
+    $menu.Items.Add($item) | Out-Null
+    if ($srv.LastError) {
+      $warn = New-Object System.Windows.Forms.ToolStripMenuItem
+      $warn.Text = "   " + $srv.LastError
+      $warn.Enabled = $false
+      $menu.Items.Add($warn) | Out-Null
+    }
+  }
+  $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
+  $open = New-Object System.Windows.Forms.ToolStripMenuItem "Open the hub (planner and workbook)"
+  $open.Add_Click({ Start-Process "http://127.0.0.1:8770/sin-funding/planner.html" })
+  $menu.Items.Add($open) | Out-Null
+  foreach ($srv in $servers) {
+    if (-not $srv.Open) { continue }
+    $o = New-Object System.Windows.Forms.ToolStripMenuItem "Open $($srv.Name)"
+    $o.Tag = $srv.Open
+    $o.Enabled = [bool](Test-Running $srv)
+    $o.Add_Click({ param($sender, $e) Start-Process $sender.Tag })
+    $menu.Items.Add($o) | Out-Null
+  }
+  $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
+  $all = New-Object System.Windows.Forms.ToolStripMenuItem "Start all"
+  $all.Add_Click({ foreach ($s in $servers) { Start-Server $s }; Save-State; Update-Tray })
+  $menu.Items.Add($all) | Out-Null
+  $none = New-Object System.Windows.Forms.ToolStripMenuItem "Stop all"
+  $none.Add_Click({ foreach ($s in $servers) { Stop-Server $s }; Save-State; Update-Tray })
+  $menu.Items.Add($none) | Out-Null
+  $restart = New-Object System.Windows.Forms.ToolStripMenuItem "Restart running"
+  $restart.Add_Click({ foreach ($s in $servers) { if (Test-Running $s) { Restart-Server $s } }; Update-Tray })
+  $menu.Items.Add($restart) | Out-Null
+  $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
+  $auto = New-Object System.Windows.Forms.ToolStripMenuItem "Start with Windows"
+  $auto.Checked = Test-AutostartInstalled
+  $auto.Add_Click({ Set-Autostart (-not (Test-AutostartInstalled)); Rebuild-Menu })
+  $menu.Items.Add($auto) | Out-Null
+  $logs = New-Object System.Windows.Forms.ToolStripMenuItem "Open log folder"
+  $logs.Add_Click({ Start-Process $LogDir })
+  $menu.Items.Add($logs) | Out-Null
+  $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
+  $quit = New-Object System.Windows.Forms.ToolStripMenuItem "Quit (stops the servers)"
+  $quit.Add_Click({ Quit-Tray })
+  $menu.Items.Add($quit) | Out-Null
+}
+
+function Toggle-Server([string]$id) {
+  $srv = $servers | Where-Object { $_.Id -eq $id }
+  if (-not $srv) { return }
+  if (Test-Running $srv) { Stop-Server $srv } else { Start-Server $srv }
+  Save-State
+  Update-Tray
+  if ($srv.LastError) { $tray.ShowBalloonTip(4000, "MSClassic", $srv.LastError, [System.Windows.Forms.ToolTipIcon]::Warning) }
+}
+
+function Restart-Server($srv) {
+  Stop-Server $srv
+  Start-Server $srv
+}
+
+function Quit-Tray {
+  foreach ($s in $servers) { Stop-Server $s }
+  Save-State
+  $tray.Visible = $false
+  $ctx.ExitThread()
+}
+
+$tray.ContextMenuStrip = $menu
+$tray.Visible = $true
+$tray.Add_DoubleClick({ Start-Process "http://127.0.0.1:8770/sin-funding/planner.html" })
+
+# Restore the servers that were on last time.
+$saved = Load-State
+foreach ($s in $servers) { if ($saved.ContainsKey($s.Id) -and $saved[$s.Id]) { Start-Server $s } }
+Save-State
+
+# Auto restart: when a server's own code changes, restart only that server (after 1.5 s of quiet).
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 1500
+$pending = @{}
+$timer.Add_Tick({
+  $timer.Stop()
+  foreach ($id in @($pending.Keys)) {
+    $srv = $servers | Where-Object { $_.Id -eq $id }
+    if ($srv -and (Test-Running $srv)) {
+      Restart-Server $srv
+      $tray.ShowBalloonTip(2500, "MSClassic", "$($srv.Name) restarted after a change.", [System.Windows.Forms.ToolTipIcon]::Info)
+    }
+  }
+  $pending.Clear()
+  Update-Tray
+})
+$watchers = @()
+foreach ($srv in $servers) {
+  foreach ($dir in $srv.Watch) {
+    if (-not (Test-Path -LiteralPath $dir)) { continue }
+    $fsw = New-Object System.IO.FileSystemWatcher $dir, "*.*"
+    $fsw.IncludeSubdirectories = $true
+    $fsw.NotifyFilter = [System.IO.NotifyFilters]'LastWrite, FileName, Size'
+    $fsw.EnableRaisingEvents = $true
+    $id = $srv.Id
+    $action = { $script:pending[$Event.MessageData] = $true; $script:timer.Stop(); $script:timer.Start() }
+    Register-ObjectEvent -InputObject $fsw -EventName Changed -MessageData $id -Action $action | Out-Null
+    Register-ObjectEvent -InputObject $fsw -EventName Created -MessageData $id -Action $action | Out-Null
+    Register-ObjectEvent -InputObject $fsw -EventName Renamed -MessageData $id -Action $action | Out-Null
+    $watchers += $fsw
+  }
+}
+$timer.Start()
+
+# Health check: a server that died is marked stopped, and the icon follows.
+$health = New-Object System.Windows.Forms.Timer
+$health.Interval = 5000
+$health.Add_Tick({
+  foreach ($s in $servers) {
+    if ($s.Enabled -and -not (Test-Running $s)) {
+      $s.LastError = "$($s.Name) stopped unexpectedly. See logs\$($s.Id).err.log"
+      $s.Proc = $null
+      $tray.ShowBalloonTip(4000, "MSClassic", $s.LastError, [System.Windows.Forms.ToolTipIcon]::Error)
+    }
+  }
+  Update-Tray
+})
+$health.Start()
+
+Update-Tray
+[System.Windows.Forms.Application]::Run($ctx)
+
+$tray.Dispose()
+$mutex.ReleaseMutex()
