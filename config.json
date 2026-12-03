@@ -1,0 +1,31 @@
+{
+  "servers": [
+    {
+      "id": "potions",
+      "name": "Pot Checker",
+      "folder": "..\\potions",
+      "script": "server.mjs",
+      "port": 8765,
+      "open": "http://127.0.0.1:8765/",
+      "watch": ["..\\potions"]
+    },
+    {
+      "id": "cash",
+      "name": "Cash Portfolio",
+      "folder": "..\\cash-portfolio",
+      "script": "server.mjs",
+      "port": 8766,
+      "open": "http://127.0.0.1:8766/",
+      "watch": ["..\\cash-portfolio"]
+    },
+    {
+      "id": "hub",
+      "name": "Sin Funding hub",
+      "folder": "..\\hub",
+      "script": "server.mjs",
+      "port": 8770,
+      "open": "http://127.0.0.1:8770/sin-funding/planner.html",
+      "watch": ["..\\hub"]
+    }
+  ]
+}
