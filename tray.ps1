@@ -20,7 +20,7 @@ foreach ($s in $config.servers) {
   $folder = [System.IO.Path]::GetFullPath((Join-Path $Root $s.folder))
   $servers += [pscustomobject]@{
     Id = $s.id; Name = $s.name; Folder = $folder; Script = $s.script; Port = [int]$s.port
-    Open = $s.open; Watch = @($s.watch | ForEach-Object { [System.IO.Path]::GetFullPath((Join-Path $Root $_)) })
+    Open = $s.open; Pages = @(if ($s.PSObject.Properties["pages"]) { $s.pages }); Watch = @($s.watch | ForEach-Object { [System.IO.Path]::GetFullPath((Join-Path $Root $_)) })
     Proc = $null; Enabled = $false; Restarting = $false; LastError = ""; Blocker = $null; BlockerName = ""
   }
 }
@@ -297,16 +297,16 @@ function Rebuild-Menu {
     }
   }
   $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
-  $open = New-Object System.Windows.Forms.ToolStripMenuItem "Open the Sin Builder"
-  $open.Add_Click({ Start-Process "http://127.0.0.1:8770/sin-funding/planner.html" })
-  $menu.Items.Add($open) | Out-Null
   foreach ($srv in $servers) {
-    if (-not $srv.Open) { continue }
-    $o = New-Object System.Windows.Forms.ToolStripMenuItem "Open $($srv.Name)"
-    $o.Tag = $srv.Open
-    $o.Enabled = [bool](Test-Running $srv)
-    $o.Add_Click({ param($sender, $e) Start-Process $sender.Tag })
-    $menu.Items.Add($o) | Out-Null
+    $pages = @($srv.Pages | Where-Object { $_ })
+    if ($pages.Count -eq 0 -and $srv.Open) { $pages = @([pscustomobject]@{ name = $srv.Name; url = $srv.Open }) }
+    foreach ($pg in $pages) {
+      $o = New-Object System.Windows.Forms.ToolStripMenuItem "Open $($pg.name)"
+      $o.Tag = $pg.url
+      $o.Enabled = [bool](Test-Running $srv)
+      $o.Add_Click({ param($sender, $e) Start-Process $sender.Tag })
+      $menu.Items.Add($o) | Out-Null
+    }
   }
   $menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator)) | Out-Null
   $all = New-Object System.Windows.Forms.ToolStripMenuItem "Start all"
