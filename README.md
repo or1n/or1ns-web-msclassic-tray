@@ -1,13 +1,33 @@
-# MSClassic tray
+# MSClassic Tray
 
-One taskbar icon for every MapleStory app. Click it to switch servers on or off.
+> One taskbar icon for every MapleStory app: click it to switch the servers on or off.
 
-- **Start:** double-click `Start Tray.vbs`. No command window appears.
-- **Start with Windows:** tick it in the tray menu (adds a shortcut in your Startup folder).
-- **Servers** (`config.json`): Pot Checker (8765), Cash Portfolio (8766), Sin Funding hub (8770).
-- **Auto restart:** when a server's own code changes, only that server restarts after the change settles.
-- **Remembers:** the servers that were on when you quit are started again next time.
-- **Logs:** `logs\<id>.log` and `logs\<id>.err.log`.
-- **Test without a window:** `powershell -NoProfile -File tray.ps1 -SelfTest`.
+Part of [or1n's web hub](https://github.com/or1n/or1ns-web-hub) · repo `or1ns-web-hub-msclassic-tray` · tool
 
-Needs Node.js 18 or newer on PATH. Uses only Windows' own PowerShell and Windows Forms.
+## What it does
+
+- Starts and stops the hub and the apps' servers.
+- Optional start with Windows.
+
+## Run
+
+Double-click `Start Tray.vbs` (no command window).
+
+## Built with
+
+PowerShell and a small C# helper for the icon.
+
+## Related repos
+
+| Repo | Relation |
+| --- | --- |
+| [or1ns-web-hub](https://github.com/or1n/or1ns-web-hub) | umbrella: links every repo as a submodule |
+| [or1ns-web-hub-msclassic-hub](https://github.com/or1n/or1ns-web-hub-msclassic-hub) | used by this repo |
+
+## Data and privacy
+
+This repo holds methods (code, algorithms, parsers, tests) and game data. Personal data (saved profiles, holdings, databases, raw captures of other sites) stays on the PC and is never committed.
+
+## Saving changes
+
+From the umbrella repo: `node scripts/sync.mjs "what changed"` checks only the changed files, runs the tests, refuses private-looking files, commits and pushes.
