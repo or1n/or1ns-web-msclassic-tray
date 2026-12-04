@@ -239,21 +239,25 @@ function Apply-Theme {
   $menu.ForeColor = $renderer.Text
 }
 
-# Icon: a round badge that is green when everything runs, amber when some run, grey when none run.
+# Icon: the MapleStory icon (maplestory.ico, from maplestory.nexon.com) with a small dot: green when everything runs, amber when some run, grey when none run.
+$baseIconFile = Join-Path $PSScriptRoot "maplestory.ico"
 function New-BadgeIcon([System.Drawing.Color]$color) {
   $bmp = New-Object System.Drawing.Bitmap 32, 32
   $g = [System.Drawing.Graphics]::FromImage($bmp)
   $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
   $g.Clear([System.Drawing.Color]::Transparent)
+  if (Test-Path $baseIconFile) {
+    $base = New-Object System.Drawing.Icon $baseIconFile, 32, 32
+    $g.DrawIcon($base, (New-Object System.Drawing.Rectangle 0, 0, 32, 32)); $base.Dispose()
+  } else {
+    $b0 = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(226, 124, 29)); $g.FillEllipse($b0, 2, 2, 28, 28); $b0.Dispose()
+  }
+  $ring = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White); $g.FillEllipse($ring, 17, 17, 14, 14)
   $brush = New-Object System.Drawing.SolidBrush $color
-  $g.FillEllipse($brush, 2, 2, 28, 28)
-  $font = New-Object System.Drawing.Font "Segoe UI", 14, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
-  $fmt = New-Object System.Drawing.StringFormat
-  $fmt.Alignment = [System.Drawing.StringAlignment]::Center
-  $fmt.LineAlignment = [System.Drawing.StringAlignment]::Center
-  $g.DrawString("M", $font, [System.Drawing.Brushes]::White, (New-Object System.Drawing.RectangleF 0, 0, 32, 32), $fmt)
+  $g.FillEllipse($brush, 19, 19, 10, 10)
   $icon = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
-  $g.Dispose(); $brush.Dispose(); $font.Dispose(); $bmp.Dispose()
+  $g.Dispose(); $brush.Dispose(); $ring.Dispose(); $bmp.Dispose()
   return $icon
 }
 
