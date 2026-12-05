@@ -32,7 +32,8 @@
       "watch": [
         "..hub",
         "..sin-funding",
-        "..scroll-lab"
+        "..scroll-lab",
+        "..market-compass"
       ],
       "pages": [
         {
@@ -42,6 +43,10 @@
         {
           "name": "Scroll Lab",
           "url": "http://127.0.0.1:8770/scroll-lab/"
+        },
+        {
+          "name": "Market Compass",
+          "url": "http://127.0.0.1:8770/compass/"
         }
       ]
     }
