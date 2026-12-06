@@ -48,9 +48,12 @@ public sealed class TrayHost : IDisposable
         foreach (var r in runners.Where(x => x.OpenUrl != null)) { var i = new MenuFlyoutItem { Text = $"Open {r.Name}", Icon = new SymbolIcon(Symbol.World) }; var u = r.OpenUrl!; i.Click += (_, _) => Open(u); m.Items.Add(i); }
         foreach (var p in cfg.Pages) { var i = new MenuFlyoutItem { Text = $"Open {p.Name}", Icon = new SymbolIcon(Symbol.World) }; var u = p.Url; i.Click += (_, _) => Open(u); m.Items.Add(i); }
         m.Items.Add(new MenuFlyoutSeparator());
+        var openAll = new MenuFlyoutItem { Text = "Open all pages", Icon = new SymbolIcon(Symbol.World) }; openAll.Click += (_, _) => { foreach (var r in runners.Where(x => x.OpenUrl != null)) Open(r.OpenUrl!); }; m.Items.Add(openAll);
+        var restart = new MenuFlyoutItem { Text = "Restart all", Icon = new SymbolIcon(Symbol.Refresh) }; restart.Click += (_, _) => _ = Task.Run(() => { runners.ForEach(r => r.Stop()); System.Threading.Thread.Sleep(900); runners.ForEach(r => r.Start()); }); m.Items.Add(restart);
         var all = new MenuFlyoutItem { Text = "Start all", Icon = new SymbolIcon(Symbol.Play) }; all.Click += (_, _) => _ = Task.Run(() => runners.ForEach(r => { if (!r.Running) r.Start(); })); m.Items.Add(all);
         var none = new MenuFlyoutItem { Text = "Stop all", Icon = new SymbolIcon(Symbol.Stop) }; none.Click += (_, _) => _ = Task.Run(() => runners.ForEach(r => r.Stop())); m.Items.Add(none);
         var auto = new ToggleMenuFlyoutItem { Text = "Start with Windows", IsChecked = AutoStart }; auto.Click += (_, _) => AutoStart = auto.IsChecked; m.Items.Add(auto);
+        var dataDir = new MenuFlyoutItem { Text = "Open my data folder", Icon = new SymbolIcon(Symbol.Folder) }; dataDir.Click += (_, _) => { var d = Path.GetFullPath(Path.Combine(cfg.Root, "..", "..", "..", "..", "userdata", cfg.Suite == "personal" ? "PersonalSuite" : "MSClassicSuite")); Directory.CreateDirectory(d); Open(d); }; m.Items.Add(dataDir);
         var logs = new MenuFlyoutItem { Text = "Open logs folder", Icon = new SymbolIcon(Symbol.Folder) }; logs.Click += (_, _) => { Directory.CreateDirectory(logDir); Open(logDir); }; m.Items.Add(logs);
         m.Items.Add(new MenuFlyoutSeparator());
         var quit = new MenuFlyoutItem { Text = "Quit", Icon = new SymbolIcon(Symbol.Cancel) }; quit.Click += (_, _) => { Dispose(); Application.Current.Exit(); }; m.Items.Add(quit);
