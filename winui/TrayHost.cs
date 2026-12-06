@@ -13,6 +13,7 @@ public sealed class TrayHost : IDisposable
 {
     readonly TrayConfig cfg; readonly List<ServerRunner> runners = new(); readonly TaskbarIcon icon; readonly UISettings ui = new();
     readonly string logDir; readonly DispatcherQueueWrapper ui2;
+    readonly List<ToggleMenuFlyoutItem> toggles = new();   // the server switches: their checkmarks follow the servers without rebuilding the menu
     sealed record DispatcherQueueWrapper(Microsoft.UI.Dispatching.DispatcherQueue Q);
 
     public TrayHost(TrayConfig cfg)
@@ -21,19 +22,19 @@ public sealed class TrayHost : IDisposable
         logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), $"{cfg.Label}Tray", "logs");
         ui2 = new DispatcherQueueWrapper(Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
         foreach (var s in cfg.Servers) { var r = new ServerRunner(s, cfg.Root, logDir); r.Changed += () => ui2.Q.TryEnqueue(Refresh); runners.Add(r); }
-        icon = new TaskbarIcon { ToolTipText = cfg.Label, MenuActivation = PopupActivationMode.LeftOrRightClick, NoLeftClickDelay = true, ContextMenuMode = ContextMenuMode.SecondWindow };   // second window: the menu opens at the icon, on the monitor the taskbar is on
+        icon = new TaskbarIcon { ToolTipText = cfg.Label, MenuActivation = PopupActivationMode.LeftOrRightClick, NoLeftClickDelay = true, ContextMenuMode = ContextMenuMode.PopupMenu };   // PopupMenu: the menu opens at the cursor, on the monitor the click was on (SecondWindow put it on the wrong monitor and could close the menu)
         var ico = Path.Combine(AppContext.BaseDirectory, "Assets", cfg.Suite == "personal" ? "personal.ico" : "msclassic.ico");
         if (File.Exists(ico)) icon.Icon = new System.Drawing.Icon(ico);
-        icon.ContextFlyout = BuildMenu();
+        icon.ContextFlyout = BuildMenu();   // built once; Refresh only updates it, so an open menu is never replaced
         icon.ForceCreate();
-        ui.ColorValuesChanged += (_, _) => ui2.Q.TryEnqueue(Refresh);    // theme or accent colour changed in Windows: rebuild
+        ui.ColorValuesChanged += (_, _) => ui2.Q.TryEnqueue(() => { icon.ContextFlyout = BuildMenu(); });    // theme or accent colour changed in Windows: rebuild the menu
         Refresh();
         foreach (var r in runners) _ = Task.Run(() => { if (!r.Running) r.Start(); });
     }
 
     MenuFlyout BuildMenu()
     {
-        var m = new MenuFlyout();
+        var m = new MenuFlyout(); toggles.Clear();
         // follow Windows: dark when the system is dark (the menu used to come up light on a dark PC)
         m.MenuFlyoutPresenterStyle = new Style(typeof(MenuFlyoutPresenter)) { Setters = { new Setter(FrameworkElement.RequestedThemeProperty, IsDark() ? ElementTheme.Dark : ElementTheme.Light) } };
         m.Items.Add(new MenuFlyoutItem { Text = $"{cfg.Label} apps", IsEnabled = false });
@@ -42,7 +43,7 @@ public sealed class TrayHost : IDisposable
         {
             var t = new ToggleMenuFlyoutItem { Text = $"{r.Name}  ·  port {r.Port}", IsChecked = r.Running, Tag = r };
             t.Click += (_, _) => { var rr = (ServerRunner)t.Tag; _ = Task.Run(() => { if (rr.Running) rr.Stop(); else rr.Start(); }); };
-            m.Items.Add(t);
+            toggles.Add(t); m.Items.Add(t);
         }
         m.Items.Add(new MenuFlyoutSeparator());
         foreach (var r in runners.Where(x => x.OpenUrl != null)) { var i = new MenuFlyoutItem { Text = $"Open {r.Name}", Icon = new SymbolIcon(Symbol.World) }; var u = r.OpenUrl!; i.Click += (_, _) => Open(u); m.Items.Add(i); }
@@ -64,7 +65,7 @@ public sealed class TrayHost : IDisposable
     {
         var running = runners.Count(r => r.Running);
         icon.ToolTipText = $"{cfg.Label}: {running} of {runners.Count} running";
-        icon.ContextFlyout = BuildMenu();
+        foreach (var t in toggles) if (t.Tag is ServerRunner rr) t.IsChecked = rr.Running;
         var err = runners.FirstOrDefault(r => r.LastError != null);
         if (err != null) icon.ToolTipText += $"\n{err.Name}: {err.LastError}";
     }
