@@ -21,7 +21,7 @@ public sealed class TrayHost : IDisposable
         logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), $"{cfg.Label}Tray", "logs");
         ui2 = new DispatcherQueueWrapper(Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
         foreach (var s in cfg.Servers) { var r = new ServerRunner(s, cfg.Root, logDir); r.Changed += () => ui2.Q.TryEnqueue(Refresh); runners.Add(r); }
-        icon = new TaskbarIcon { ToolTipText = cfg.Label, MenuActivation = PopupActivationMode.LeftOrRightClick, NoLeftClickDelay = true };
+        icon = new TaskbarIcon { ToolTipText = cfg.Label, MenuActivation = PopupActivationMode.LeftOrRightClick, NoLeftClickDelay = true, ContextMenuMode = ContextMenuMode.SecondWindow };   // second window: the menu opens at the icon, on the monitor the taskbar is on
         var ico = Path.Combine(AppContext.BaseDirectory, "Assets", cfg.Suite == "personal" ? "personal.ico" : "msclassic.ico");
         if (File.Exists(ico)) icon.Icon = new System.Drawing.Icon(ico);
         icon.ContextFlyout = BuildMenu();
@@ -34,6 +34,8 @@ public sealed class TrayHost : IDisposable
     MenuFlyout BuildMenu()
     {
         var m = new MenuFlyout();
+        // follow Windows: dark when the system is dark (the menu used to come up light on a dark PC)
+        m.MenuFlyoutPresenterStyle = new Style(typeof(MenuFlyoutPresenter)) { Setters = { new Setter(FrameworkElement.RequestedThemeProperty, IsDark() ? ElementTheme.Dark : ElementTheme.Light) } };
         m.Items.Add(new MenuFlyoutItem { Text = $"{cfg.Label} apps", IsEnabled = false });
         m.Items.Add(new MenuFlyoutSeparator());
         foreach (var r in runners)
@@ -64,7 +66,17 @@ public sealed class TrayHost : IDisposable
         if (err != null) icon.ToolTipText += $"\n{err.Name}: {err.LastError}";
     }
 
-    static void Open(string target) { try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); } catch { /* no default handler */ } }
+    bool IsDark() { try { var c = ui.GetColorValue(UIColorType.Background); return (5 * c.G + 2 * c.R + c.B) < 8 * 128; } catch { return true; } }
+    // Opens a page in the default browser (or a folder): through cmd start, which also works when the tray runs without a window; failures go to the log.
+    void Open(string target)
+    {
+        try
+        {
+            if (Directory.Exists(target)) Process.Start(new ProcessStartInfo("explorer.exe", "\"" + target + "\"") { UseShellExecute = true });
+            else Process.Start(new ProcessStartInfo("cmd.exe", "/c start \"\" \"" + target + "\"") { CreateNoWindow = true, UseShellExecute = false });
+        }
+        catch (Exception e) { try { Directory.CreateDirectory(logDir); File.AppendAllText(Path.Combine(logDir, "tray.log"), $"{DateTime.Now:HH:mm:ss} could not open {target}: {e.Message}{Environment.NewLine}"); } catch { /* log is best effort */ } }
+    }
 
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     string RunName => $"{cfg.Label}Tray";
