@@ -30,10 +30,11 @@
       "port": 8770,
       "open": "http://127.0.0.1:8770/sin-builder/",
       "watch": [
-        "..hub",
-        "..sin-funding",
-        "..scroll-lab",
-        "..market-compass"
+        "..\\hub",
+        "..\\sin-funding",
+        "..\\scroll-lab",
+        "..\\market-compass",
+        "..\\..\\..\\shared\\node"
       ],
       "pages": [
         {
