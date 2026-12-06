@@ -1,0 +1,48 @@
+{
+  "servers": [
+    {
+      "id": "planner",
+      "name": "Planner",
+      "folder": "......personalplanner",
+      "script": "server.mjs",
+      "port": 8780,
+      "open": "http://127.0.0.1:8780/",
+      "watch": [
+        "......personalplanner"
+      ]
+    },
+    {
+      "id": "resume",
+      "name": "Resume Builder",
+      "folder": "......workcv",
+      "script": "server.mjs",
+      "port": 8771,
+      "open": "http://127.0.0.1:8771/",
+      "watch": [
+        "......workcv"
+      ]
+    },
+    {
+      "id": "invoices",
+      "name": "Invoices and Quotes",
+      "folder": "......workinvoices",
+      "script": "server.mjs",
+      "port": 8772,
+      "open": "http://127.0.0.1:8772/",
+      "watch": [
+        "......workinvoices"
+      ]
+    },
+    {
+      "id": "splitter",
+      "name": "Wie Betaalt Wat",
+      "folder": "......personalsplitter",
+      "script": "server.mjs",
+      "port": 8773,
+      "open": "http://127.0.0.1:8773/",
+      "watch": [
+        "......personalsplitter"
+      ]
+    }
+  ]
+}

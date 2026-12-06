@@ -1,2 +1,3 @@
 logs/
 state.json
+state.*.json

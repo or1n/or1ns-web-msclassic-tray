@@ -5,13 +5,15 @@ param([switch]$SelfTest)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+param([string]$Suite = "msclassic")   # msclassic (default) or personal: each suite has its own config, state, icon and menu
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $Root = $PSScriptRoot
 $LogDir = Join-Path $Root "logs"
-$StateFile = Join-Path $Root "state.json"
-$ConfigFile = Join-Path $Root "config.json"
+$Label = if ($Suite -eq "personal") { "Personal" } else { "MSClassic" }
+$StateFile = Join-Path $Root $(if ($Suite -eq "msclassic") { "state.json" } else { "state.$Suite.json" })
+$ConfigFile = Join-Path $Root $(if ($Suite -eq "msclassic") { "config.json" } else { "config.$Suite.json" })
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 $config = Get-Content -LiteralPath $ConfigFile -Raw | ConvertFrom-Json
@@ -159,19 +161,19 @@ function Load-State {
 }
 
 function Test-AutostartInstalled {
-  $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "MSClassic Tray.lnk"
+  $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "$Label Tray.lnk"
   return (Test-Path -LiteralPath $lnk)
 }
 
 function Set-Autostart([bool]$on) {
-  $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "MSClassic Tray.lnk"
+  $lnk = Join-Path ([Environment]::GetFolderPath("Startup")) "$Label Tray.lnk"
   if ($on) {
     $shell = New-Object -ComObject WScript.Shell
     $sc = $shell.CreateShortcut($lnk)
     $sc.TargetPath = Join-Path $env:WINDIR "System32\wscript.exe"
     $sc.Arguments = '"' + (Join-Path $Root "Start Tray.vbs") + '"'
     $sc.WorkingDirectory = $Root
-    $sc.Description = "MSClassic tray (starts with Windows)"
+    $sc.Description = "$Label tray (starts with Windows)"
     $sc.Save()
   } elseif (Test-Path -LiteralPath $lnk) {
     Remove-Item -LiteralPath $lnk -Force
@@ -199,7 +201,7 @@ if ($SelfTest) {
 
 # ---- single instance ----
 $created = $false
-$mutex = New-Object System.Threading.Mutex($true, "Local\MSClassicTray", [ref]$created)
+$mutex = New-Object System.Threading.Mutex($true, "Local\MSClassicTray$Suite", [ref]$created)
 if (-not $created) { exit 0 }
 
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -270,7 +272,7 @@ function Update-Tray {
   if ($running -eq $servers.Count -and $running -gt 0) { $tray.Icon = $iconGreen }
   elseif ($running -gt 0) { $tray.Icon = $iconAmber }
   else { $tray.Icon = $iconGrey }
-  $tip = "MSClassic: $running of $($servers.Count) running"
+  $tip = "${Label}: $running of $($servers.Count) running"
   if ($tip.Length -gt 63) { $tip = $tip.Substring(0, 63) }
   $tray.Text = $tip
   Rebuild-Menu
@@ -353,7 +355,7 @@ function Toggle-Server([string]$id) {
   if (Test-Running $srv) { Stop-Server $srv } else { Start-Server $srv }
   Save-State
   Update-Tray
-  if ($srv.LastError) { $tray.ShowBalloonTip(4000, "MSClassic", $srv.LastError, [System.Windows.Forms.ToolTipIcon]::Warning) }
+  if ($srv.LastError) { $tray.ShowBalloonTip(4000, $Label, $srv.LastError, [System.Windows.Forms.ToolTipIcon]::Warning) }
 }
 
 function Restart-Server($srv) {
@@ -389,7 +391,7 @@ $timer.Add_Tick({
     $srv = $servers | Where-Object { $_.Id -eq $id }
     if ($srv -and (Test-Running $srv)) {
       Restart-Server $srv
-      $tray.ShowBalloonTip(2500, "MSClassic", "$($srv.Name) restarted after a change.", [System.Windows.Forms.ToolTipIcon]::Info)
+      $tray.ShowBalloonTip(2500, $Label, "$($srv.Name) restarted after a change.", [System.Windows.Forms.ToolTipIcon]::Info)
     }
   }
   $pending.Clear()
@@ -431,7 +433,7 @@ $watchTimer.Add_Tick({
       $s.Stamp = $st
       if (Test-Running $s) {
         Restart-Server $s
-        $tray.ShowBalloonTip(2500, "MSClassic", "$($s.Name) restarted after a change.", [System.Windows.Forms.ToolTipIcon]::Info)
+        $tray.ShowBalloonTip(2500, $Label, "$($s.Name) restarted after a change.", [System.Windows.Forms.ToolTipIcon]::Info)
       }
     }
   }
@@ -448,7 +450,7 @@ $health.Add_Tick({
     if ($s.Enabled -and -not (Test-Running $s)) {
       $s.LastError = "$($s.Name) stopped unexpectedly. See logs\$($s.Id).err.log"
       $s.Proc = $null
-      $tray.ShowBalloonTip(4000, "MSClassic", $s.LastError, [System.Windows.Forms.ToolTipIcon]::Error)
+      $tray.ShowBalloonTip(4000, $Label, $s.LastError, [System.Windows.Forms.ToolTipIcon]::Error)
     }
   }
   Update-Tray
