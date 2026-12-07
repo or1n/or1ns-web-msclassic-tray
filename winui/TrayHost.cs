@@ -16,18 +16,21 @@ public sealed class TrayHost : IDisposable
     readonly List<ToggleMenuFlyoutItem> toggles = new();   // the server switches: their checkmarks follow the servers without rebuilding the menu
     sealed record DispatcherQueueWrapper(Microsoft.UI.Dispatching.DispatcherQueue Q);
 
-    public TrayHost(TrayConfig cfg)
+    readonly IntPtr owner; MenuFlyout? menu;
+    public TrayHost(TrayConfig cfg, IntPtr owner)
     {
-        this.cfg = cfg;
+        this.cfg = cfg; this.owner = owner;
         logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), $"{cfg.Label}Tray", "logs");
         ui2 = new DispatcherQueueWrapper(Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
         foreach (var s in cfg.Servers) { var r = new ServerRunner(s, cfg.Root, logDir); r.Changed += () => ui2.Q.TryEnqueue(Refresh); runners.Add(r); }
-        icon = new TaskbarIcon { ToolTipText = cfg.Label, MenuActivation = PopupActivationMode.LeftOrRightClick, NoLeftClickDelay = true, ContextMenuMode = ContextMenuMode.PopupMenu };   // PopupMenu: the menu opens at the cursor, on the monitor the click was on (SecondWindow put it on the wrong monitor and could close the menu)
+        // No library menu: a left or right click shows our own native menu exactly at the pointer (NativeMenu.cs)
+        var show = new Cmd(() => { if (menu != null) NativeMenu.Show(owner, menu); });
+        icon = new TaskbarIcon { ToolTipText = cfg.Label, NoLeftClickDelay = true, LeftClickCommand = show, RightClickCommand = show };
         var ico = Path.Combine(AppContext.BaseDirectory, "Assets", cfg.Suite == "personal" ? "personal.ico" : "msclassic.ico");
         if (File.Exists(ico)) icon.Icon = new System.Drawing.Icon(ico);
-        ApplyMenuTheme(); icon.ContextFlyout = BuildMenu();   // built once; Refresh only updates it, so an open menu is never replaced
+        ApplyMenuTheme(); menu = BuildMenu();
         icon.ForceCreate();
-        ui.ColorValuesChanged += (_, _) => ui2.Q.TryEnqueue(() => { ApplyMenuTheme(); icon.ContextFlyout = BuildMenu(); });    // theme or accent colour changed in Windows: rebuild the menu
+        ui.ColorValuesChanged += (_, _) => ui2.Q.TryEnqueue(() => { ApplyMenuTheme(); menu = BuildMenu(); });    // theme changed in Windows: dark or light menus
         Refresh();
         foreach (var r in runners) _ = Task.Run(() => { if (!r.Running) r.Start(); });
     }
