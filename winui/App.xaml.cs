@@ -21,6 +21,6 @@ public partial class App : Application
         var cfg = TrayConfig.Load(suite);
         // WinUI needs a window to live in; this one is never shown (Windows 11 Mica shows on the menu itself)
         anchor = new Window { Title = $"{cfg.Label} tray" };
-        host = new TrayHost(cfg);
+        host = new TrayHost(cfg, WinRT.Interop.WindowNative.GetWindowHandle(anchor));
     }
 }

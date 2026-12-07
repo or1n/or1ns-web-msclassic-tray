@@ -1,8 +1,12 @@
 {
   "servers": [
-    { "id": "planner", "name": "Planner", "folder": "..\\..\\..\\personal\\planner", "script": "server.mjs", "port": 8780, "open": "http://127.0.0.1:8780/", "watch": ["..\\..\\..\\personal\\planner"] },
-    { "id": "resume", "name": "Resume Builder", "folder": "..\\..\\..\\work\\cv", "script": "server.mjs", "port": 8771, "open": "http://127.0.0.1:8771/", "watch": ["..\\..\\..\\work\\cv"] },
-    { "id": "invoices", "name": "Invoices and Quotes", "folder": "..\\..\\..\\work\\invoices", "script": "server.mjs", "port": 8772, "open": "http://127.0.0.1:8772/", "watch": ["..\\..\\..\\work\\invoices"] },
-    { "id": "reiskas", "name": "Reiskas", "folder": "..\\..\\..\\personal\\reiskas", "script": "server.mjs", "port": 8773, "open": "http://127.0.0.1:8773/", "watch": ["..\\..\\..\\personal\\reiskas"] }
+    { "id": "personal", "name": "Personal apps", "folder": "..\..\..\personal", "script": "suite-server.mjs", "port": 8780,
+      "watch": ["..\..\..\personal", "..\..\..\work\cv", "..\..\..\work\invoices"],
+      "pages": [
+        { "name": "Planner", "url": "http://127.0.0.1:8780/planner/" },
+        { "name": "Resume Builder", "url": "http://127.0.0.1:8780/resume/" },
+        { "name": "Invoices and Quotes", "url": "http://127.0.0.1:8780/invoices/" },
+        { "name": "Expense Splitter", "url": "http://127.0.0.1:8780/splitter/" }
+      ] }
   ]
 }
