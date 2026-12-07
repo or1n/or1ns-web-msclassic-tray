@@ -25,41 +25,57 @@ public sealed class TrayHost : IDisposable
         icon = new TaskbarIcon { ToolTipText = cfg.Label, MenuActivation = PopupActivationMode.LeftOrRightClick, NoLeftClickDelay = true, ContextMenuMode = ContextMenuMode.PopupMenu };   // PopupMenu: the menu opens at the cursor, on the monitor the click was on (SecondWindow put it on the wrong monitor and could close the menu)
         var ico = Path.Combine(AppContext.BaseDirectory, "Assets", cfg.Suite == "personal" ? "personal.ico" : "msclassic.ico");
         if (File.Exists(ico)) icon.Icon = new System.Drawing.Icon(ico);
-        icon.ContextFlyout = BuildMenu();   // built once; Refresh only updates it, so an open menu is never replaced
+        ApplyMenuTheme(); icon.ContextFlyout = BuildMenu();   // built once; Refresh only updates it, so an open menu is never replaced
         icon.ForceCreate();
-        ui.ColorValuesChanged += (_, _) => ui2.Q.TryEnqueue(() => { icon.ContextFlyout = BuildMenu(); });    // theme or accent colour changed in Windows: rebuild the menu
+        ui.ColorValuesChanged += (_, _) => ui2.Q.TryEnqueue(() => { ApplyMenuTheme(); icon.ContextFlyout = BuildMenu(); });    // theme or accent colour changed in Windows: rebuild the menu
         Refresh();
         foreach (var r in runners) _ = Task.Run(() => { if (!r.Running) r.Start(); });
     }
 
+    // The menu is shown as a native Windows popup menu (PopupMenu mode: at the cursor, on the monitor you clicked). That menu runs each item's
+    // Command, never its Click event, so every action is a Command (with Click the "Open" items did nothing).
+    sealed class Cmd(Action run) : System.Windows.Input.ICommand
+    {
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+        public bool CanExecute(object? p) => true;
+        public void Execute(object? p) { try { run(); } catch { /* logged by the action itself */ } }
+    }
+    static MenuFlyoutItem Item(string text, Symbol sym, Action run) => new() { Text = text, Icon = new SymbolIcon(sym), Command = new Cmd(run) };
+
     MenuFlyout BuildMenu()
     {
         var m = new MenuFlyout(); toggles.Clear();
-        // follow Windows: dark when the system is dark (the menu used to come up light on a dark PC)
         m.MenuFlyoutPresenterStyle = new Style(typeof(MenuFlyoutPresenter)) { Setters = { new Setter(FrameworkElement.RequestedThemeProperty, IsDark() ? ElementTheme.Dark : ElementTheme.Light) } };
         m.Items.Add(new MenuFlyoutItem { Text = $"{cfg.Label} apps", IsEnabled = false });
         m.Items.Add(new MenuFlyoutSeparator());
         foreach (var r in runners)
         {
-            var t = new ToggleMenuFlyoutItem { Text = $"{r.Name}  ·  port {r.Port}", IsChecked = r.Running, Tag = r };
-            t.Click += (_, _) => { var rr = (ServerRunner)t.Tag; _ = Task.Run(() => { if (rr.Running) rr.Stop(); else rr.Start(); }); };
+            var rr = r;
+            var t = new ToggleMenuFlyoutItem { Text = $"{r.Name}  ·  port {r.Port}", IsChecked = r.Running, Tag = r, Command = new Cmd(() => _ = Task.Run(() => { if (rr.Running) rr.Stop(); else rr.Start(); })) };
             toggles.Add(t); m.Items.Add(t);
         }
         m.Items.Add(new MenuFlyoutSeparator());
-        foreach (var r in runners.Where(x => x.OpenUrl != null)) { var i = new MenuFlyoutItem { Text = $"Open {r.Name}", Icon = new SymbolIcon(Symbol.World) }; var u = r.OpenUrl!; i.Click += (_, _) => Open(u); m.Items.Add(i); }
-        foreach (var p in cfg.Pages) { var i = new MenuFlyoutItem { Text = $"Open {p.Name}", Icon = new SymbolIcon(Symbol.World) }; var u = p.Url; i.Click += (_, _) => Open(u); m.Items.Add(i); }
+        foreach (var r in runners.Where(x => x.OpenUrl != null)) { var u = r.OpenUrl!; m.Items.Add(Item($"Open {r.Name}", Symbol.World, () => Open(u))); }
+        foreach (var p in cfg.Pages) { var u = p.Url; m.Items.Add(Item($"Open {p.Name}", Symbol.World, () => Open(u))); }
         m.Items.Add(new MenuFlyoutSeparator());
-        var openAll = new MenuFlyoutItem { Text = "Open all pages", Icon = new SymbolIcon(Symbol.World) }; openAll.Click += (_, _) => { foreach (var r in runners.Where(x => x.OpenUrl != null)) Open(r.OpenUrl!); }; m.Items.Add(openAll);
-        var restart = new MenuFlyoutItem { Text = "Restart all", Icon = new SymbolIcon(Symbol.Refresh) }; restart.Click += (_, _) => _ = Task.Run(() => { runners.ForEach(r => r.Stop()); System.Threading.Thread.Sleep(900); runners.ForEach(r => r.Start()); }); m.Items.Add(restart);
-        var all = new MenuFlyoutItem { Text = "Start all", Icon = new SymbolIcon(Symbol.Play) }; all.Click += (_, _) => _ = Task.Run(() => runners.ForEach(r => { if (!r.Running) r.Start(); })); m.Items.Add(all);
-        var none = new MenuFlyoutItem { Text = "Stop all", Icon = new SymbolIcon(Symbol.Stop) }; none.Click += (_, _) => _ = Task.Run(() => runners.ForEach(r => r.Stop())); m.Items.Add(none);
-        var auto = new ToggleMenuFlyoutItem { Text = "Start with Windows", IsChecked = AutoStart }; auto.Click += (_, _) => AutoStart = auto.IsChecked; m.Items.Add(auto);
-        var dataDir = new MenuFlyoutItem { Text = "Open my data folder", Icon = new SymbolIcon(Symbol.Folder) }; dataDir.Click += (_, _) => { var d = Path.GetFullPath(Path.Combine(cfg.Root, "..", "..", "..", "..", "userdata", cfg.Suite == "personal" ? "PersonalSuite" : "MSClassicSuite")); Directory.CreateDirectory(d); Open(d); }; m.Items.Add(dataDir);
-        var logs = new MenuFlyoutItem { Text = "Open logs folder", Icon = new SymbolIcon(Symbol.Folder) }; logs.Click += (_, _) => { Directory.CreateDirectory(logDir); Open(logDir); }; m.Items.Add(logs);
+        m.Items.Add(Item("Open all pages", Symbol.World, () => { foreach (var r in runners.Where(x => x.OpenUrl != null)) Open(r.OpenUrl!); }));
+        m.Items.Add(Item("Restart all", Symbol.Refresh, () => _ = Task.Run(() => { runners.ForEach(r => r.Stop()); System.Threading.Thread.Sleep(900); runners.ForEach(r => r.Start()); })));
+        m.Items.Add(Item("Start all", Symbol.Play, () => _ = Task.Run(() => runners.ForEach(r => { if (!r.Running) r.Start(); }))));
+        m.Items.Add(Item("Stop all", Symbol.Stop, () => _ = Task.Run(() => runners.ForEach(r => r.Stop()))));
+        ToggleMenuFlyoutItem? auto = null;
+        auto = new ToggleMenuFlyoutItem { Text = "Start with Windows", IsChecked = AutoStart, Command = new Cmd(() => { AutoStart = !AutoStart; if (auto != null) auto.IsChecked = AutoStart; }) };
+        m.Items.Add(auto);
+        m.Items.Add(Item("Open my data folder", Symbol.Folder, () => { var d = Path.GetFullPath(Path.Combine(cfg.Root, "..", "..", "..", "..", "userdata", cfg.Suite == "personal" ? "PersonalSuite" : "MSClassicSuite")); Directory.CreateDirectory(d); Open(d); }));
+        m.Items.Add(Item("Open logs folder", Symbol.Folder, () => { Directory.CreateDirectory(logDir); Open(logDir); }));
         m.Items.Add(new MenuFlyoutSeparator());
-        var quit = new MenuFlyoutItem { Text = "Quit", Icon = new SymbolIcon(Symbol.Cancel) }; quit.Click += (_, _) => { Dispose(); Application.Current.Exit(); }; m.Items.Add(quit);
+        m.Items.Add(Item("Quit", Symbol.Cancel, () => { Dispose(); Application.Current.Exit(); }));
         return m;
     }
+
+    // Native popup menus follow the app's dark mode only when the process opts in (uxtheme SetPreferredAppMode, ordinal 135; FlushMenuThemes, 136).
+    [System.Runtime.InteropServices.DllImport("uxtheme.dll", EntryPoint = "#135")] static extern int SetPreferredAppMode(int mode);
+    [System.Runtime.InteropServices.DllImport("uxtheme.dll", EntryPoint = "#136")] static extern void FlushMenuThemes();
+    void ApplyMenuTheme() { try { SetPreferredAppMode(IsDark() ? 2 : 3); FlushMenuThemes(); } catch { /* older Windows: light menus */ } }
 
     void Refresh()
     {
