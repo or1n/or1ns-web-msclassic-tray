@@ -5,7 +5,8 @@
 #   .\publish.ps1             build and install both
 #   .\publish.ps1 -BuildOnly  build into dist\ only
 # A file built on this PC carries no "downloaded from the internet" mark, so SmartScreen does not check it.
-param([switch]$BuildOnly)
+#   .\publish.ps1 -Only personal   build and install one tray (the other keeps running)
+param([switch]$BuildOnly, [ValidateSet("", "msclassic", "personal")][string]$Only = "")
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
 $cfg = (Resolve-Path "$here\..").Path
@@ -17,6 +18,7 @@ $trays = @(
   @{ Name = "Personal Tray"; Suite = "personal"; Exe = "PersonalTray"; Folder = "PersonalTray"; Icon = "personal.ico"; Extra = @("-p:TraySuite=personal") }
 )
 foreach ($t in $trays) {
+  if ($Only -and $t.Suite -ne $Only) { continue }
   $out = Join-Path $here ("dist\" + $t.Suite)
   dotnet publish "$here\MSClassicTray.csproj" -c Release -r win-x64 -p:Platform=x64 @($t.Extra) -o $out | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "build failed for $($t.Name)" }

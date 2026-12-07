@@ -1,7 +1,7 @@
 {
   "servers": [
-    { "id": "personal", "name": "Personal apps", "folder": "..\..\..\personal", "script": "suite-server.mjs", "port": 8780,
-      "watch": ["..\..\..\personal", "..\..\..\work\cv", "..\..\..\work\invoices"],
+    { "id": "personal", "name": "Personal apps", "folder": "personal-suite", "script": "server.mjs", "port": 8780,
+      "watch": ["../../../personal", "../../../work/cv", "../../../work/invoices", "personal-suite"],
       "pages": [
         { "name": "Planner", "url": "http://127.0.0.1:8780/planner/" },
         { "name": "Resume Builder", "url": "http://127.0.0.1:8780/resume/" },
