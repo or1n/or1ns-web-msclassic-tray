@@ -17,7 +17,7 @@ Two separate taskbar programs, one code base. Each starts and stops the local se
 | program | `MSClassicTray.exe` | `PersonalTray.exe` |
 | installed in | `%LOCALAPPDATA%\Programs\MSClassicTray` | `%LOCALAPPDATA%\Programs\PersonalTray` |
 | config | `config.json` | `config.personal.json` |
-| apps | hub (Sin Builder, Scroll Lab, Market Compass, Wiki), Potion Market, NX Portfolio | Planner, Resume, Invoices, Reiskas |
+| apps | hub (Sin Builder, Scroll Lab, Market, Wiki), Potion Market, NX Portfolio | Planner, Resume, Invoices, Reiskas |
 | icon | the MapleStory icon | an orange compass tile |
 
 Both are listed in the Start menu ("MSClassic Tray", "Personal Tray": type the name in Start search).
