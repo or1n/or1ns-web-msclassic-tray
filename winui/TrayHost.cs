@@ -70,13 +70,36 @@ public sealed class TrayHost : IDisposable
         if (err != null) icon.ToolTipText += $"\n{err.Name}: {err.LastError}";
     }
 
-    bool IsDark() { try { var c = ui.GetColorValue(UIColorType.Background); return (5 * c.G + 2 * c.R + c.B) < 8 * 128; } catch { return true; } }
+    // Follows Windows' own app theme (Settings > Personalization > Colors > Choose your mode).
+    bool IsDark()
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            if (k?.GetValue("AppsUseLightTheme") is int light) return light == 0;
+        }
+        catch { /* fall back to the colour check below */ }
+        try { var c = ui.GetColorValue(UIColorType.Background); return (5 * c.G + 2 * c.R + c.B) < 8 * 128; } catch { return true; }
+    }
+
+    // Chrome is used for web pages when it is installed; otherwise the default browser.
+    static string? FindChrome()
+    {
+        foreach (var p in new[] {
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Google\Chrome\Application\chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Google\Chrome\Application\chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Google\Chrome\Application\chrome.exe") })
+            if (File.Exists(p)) return p;
+        return null;
+    }
     // Opens a page in the default browser (or a folder): through cmd start, which also works when the tray runs without a window; failures go to the log.
     void Open(string target)
     {
         try
         {
             if (Directory.Exists(target)) Process.Start(new ProcessStartInfo("explorer.exe", "\"" + target + "\"") { UseShellExecute = true });
+            else if (target.StartsWith("http", StringComparison.OrdinalIgnoreCase) && FindChrome() is string chrome)
+                Process.Start(new ProcessStartInfo(chrome, "\"" + target + "\"") { UseShellExecute = true });
             else Process.Start(new ProcessStartInfo("cmd.exe", "/c start \"\" \"" + target + "\"") { CreateNoWindow = true, UseShellExecute = false });
         }
         catch (Exception e) { try { Directory.CreateDirectory(logDir); File.AppendAllText(Path.Combine(logDir, "tray.log"), $"{DateTime.Now:HH:mm:ss} could not open {target}: {e.Message}{Environment.NewLine}"); } catch { /* log is best effort */ } }
