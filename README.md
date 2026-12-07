@@ -1,6 +1,14 @@
 # MSClassic and Personal trays
 
-> **How this is made:** I am a software developer (or1n). I build and learn in the open, and I use Claude (Anthropic) as a coding assistant: for drafting, reviewing and explaining code. I write, test and decide on every change myself. This is stated openly, not hidden.
+<!-- shared:begin -->
+> **How this is made.** I'm a software developer (or1n). I build and learn in the open and use AI coding assistants, mainly Claude (Anthropic), to draft, review and explain code. I design, test and decide every change myself. This is stated openly.
+<!-- shared:end -->
+
+<!-- credits:begin -->
+## Thanks and credits
+
+Open source, and no credit is taken for any dataset. The apps only gather what players can already see, to help players and to learn. Data and art belong to their makers: [cozy.markets](https://cozy.markets/), meso.watch, [meowdb](https://meowdb.com/msclassic), msclassicfashion.com, [maplestory.io](https://maplestory.io/), kerning.gg, henesys.gg, [OSMLib](https://osmlib.com/), and MapleStory by Nexon. Thank you.
+<!-- credits:end -->
 
 Two separate taskbar programs, one code base. Each starts and stops the local servers of its own suite, opens their pages, restarts a server when its files change (even after a crash), and starts with Windows.
 
