@@ -20,4 +20,3 @@ The settings of the MSClassic tray: which local servers it starts, stops and wat
 
 - `config.json`: the servers, their folders, ports and watched folders. A change in a watched folder restarts that server.
 - The tray program is shared with the Personal tray: [or1ns-web-shared](https://github.com/or1n/or1ns-web-shared) (`tray/`). Install with `shared\tray\publish.ps1 -Only msclassic`.
-- `tray.ps1` is the older PowerShell tray, kept as a fallback (`Start Tray.vbs`).
