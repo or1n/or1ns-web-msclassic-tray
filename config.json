@@ -1,28 +1,6 @@
 {
   "servers": [
     {
-      "id": "potions",
-      "name": "Potion Market",
-      "folder": "..\\potions",
-      "script": "server.mjs",
-      "port": 8765,
-      "open": "http://127.0.0.1:8765/",
-      "watch": [
-        "..\\potions"
-      ]
-    },
-    {
-      "id": "cash",
-      "name": "NX Portfolio",
-      "folder": "..\\cash-portfolio",
-      "script": "server.mjs",
-      "port": 8766,
-      "open": "http://127.0.0.1:8770/nx-portfolio/",
-      "watch": [
-        "..\\cash-portfolio"
-      ]
-    },
-    {
       "id": "hub",
       "name": "MSClassic hub",
       "folder": "..\\hub",
@@ -34,7 +12,9 @@
         "..\\sin-funding",
         "..\\scroll-lab",
         "..\\market-compass",
-        "..\\..\\..\\shared\\node"
+        "..\\..\\..\\shared\\node",
+        "..\\potions",
+        "..\\cash-portfolio"
       ],
       "pages": [
         {
@@ -48,6 +28,14 @@
         {
           "name": "Market",
           "url": "http://127.0.0.1:8770/compass/"
+        },
+        {
+          "name": "Potion Market",
+          "url": "http://127.0.0.1:8770/potions/"
+        },
+        {
+          "name": "NX Portfolio",
+          "url": "http://127.0.0.1:8770/nx-portfolio/"
         }
       ]
     }
