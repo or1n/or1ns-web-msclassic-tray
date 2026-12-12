@@ -16,7 +16,7 @@ The settings of the MSClassic tray: which local servers it starts, stops and wat
 |---|---|---|
 | MSClassic hub | 8770 | Sin Builder, Scroll Lab, Market, Wiki, Buff Watch |
 | Potion Market | 8765 | Potion Market |
-| NX Portfolio | 8766 | NX Portfolio |
+| NX Portfolio | 8770 /nx-portfolio/ | NX Portfolio |
 
 - `config.json`: the servers, their folders, ports and watched folders. A change in a watched folder restarts that server.
 - The tray program is shared with the Personal tray: [or1ns-web-shared](https://github.com/or1n/or1ns-web-shared) (`tray/`). Install with `shared\tray\publish.ps1 -Only msclassic`.
