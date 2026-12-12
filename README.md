@@ -15,7 +15,7 @@ The settings of the MSClassic tray: which local servers it starts, stops and wat
 | Server | Port | Pages |
 |---|---|---|
 | MSClassic hub | 8770 | Sin Builder, Scroll Lab, Market, Wiki, Buff Watch |
-| Potion Market | 8765 | Potion Market |
+| Potion Market | 8770 /potions/ | Potion Market |
 | NX Portfolio | 8770 /nx-portfolio/ | NX Portfolio |
 
 - `config.json`: the servers, their folders, ports and watched folders. A change in a watched folder restarts that server.
