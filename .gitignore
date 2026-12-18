@@ -1,3 +1,22 @@
 logs/
 state.json
 state.*.json
+# private data and secrets stay local
+node_modules/
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+data/
+*.log
+*.tmp
+ext-tokens.json
+overlay.json
+captures/
+exports/
+backups/
+*.pem
+*.key
+.claude/
