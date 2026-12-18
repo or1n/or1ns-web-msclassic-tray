@@ -12,13 +12,11 @@ MapleStory and all its art, sprites, icons and game data are by Nexon (originall
 Open source, and no credit is taken for any dataset. Only what the game client does not hold comes from players' sites, which belong to their makers: prices, price history, sold lists, player-gathered drops and formulas from [cozy.markets](https://cozy.markets/), [meso.watch](https://meso.watch/), [meowdb](https://meowdb.com/msclassic), [ClassicRank](https://classicrank.com/), [g2g.com](https://www.g2g.com/) and [henesys.gg](https://henesys.gg/) (a guide used in the Sin workbook). Thank you.
 <!-- credits:end -->
 
-The settings of the MSClassic tray: which local servers it starts, stops and watches, and which pages it opens.
+The settings of the MSClassic tray (one server, the hub; every app is a path inside it, not its own port): which local servers it starts, stops and watches, and which pages it opens.
 
 | Server | Port | Pages |
 |---|---|---|
-| MSClassic hub | 8770 | Sin Builder, Scroll Lab, Market, Wiki, Buff Watch |
-| Potion Market | 8770 /potions/ | Potion Market |
-| NX Portfolio | 8770 /nx-portfolio/ | NX Portfolio |
+| MSClassic hub | 8770 | Sin Builder, Scroll Lab, Market (`/compass/`), NX Portfolio |
 
 - `config.json`: the servers, their folders, ports and watched folders. A change in a watched folder restarts that server.
 - The tray program is shared with the Personal tray: [or1ns-web-shared](https://github.com/or1n/or1ns-web-shared) (`tray/`). Install with `shared\tray\publish.ps1 -Only msclassic`.
