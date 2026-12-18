@@ -20,3 +20,8 @@ The settings of the MSClassic tray (one server, the hub; every app is a path ins
 
 - `config.json`: the servers, their folders, ports and watched folders. A change in a watched folder restarts that server.
 - The tray program is shared with the Personal tray: [or1ns-web-shared](https://github.com/or1n/or1ns-web-shared) (`tray/`). Install with `shared\tray\publish.ps1 -Only msclassic`.
+
+## Security and licence
+
+- Your data stays on your computer: the data folder, databases, logs, tokens and exports are git-ignored and never committed. Report a problem privately through GitHub security advisories.
+- Code is (c) or1n under the Attribution License in [LICENSE](LICENSE). MapleStory names and artwork belong to Nexon and Wizet; they appear here only as screenshots and credit.
