@@ -23,16 +23,20 @@
 
 ### Screenshots
 
-| Screenshot | File | What it shows |
-| --- | --- | --- |
-| 01-menu | `docs/screenshots/01-menu.png` | Tray menu |
+**Stack.** A Windows tray program (C#, WinUI 3, one shared program in `shared/tray`) that starts, stops and watches the hub from `config.json`.
+
+#### Tray menu
+
+The real tray menu: server status, open the hub and apps, restart, start and stop, start with Windows, data and log folders.
+
+<img src="docs/screenshots/01-menu.png" width="359" alt="Tray menu">
 
 Dark theme, transparent PNG, one isolated element, rounded corners, tight crop; one light-theme shot per repo.
-![01-menu.png](docs/screenshots/01-menu.png)
 
 <!-- showcase:end -->
 
 <!-- credits:begin -->
+
 ## Thanks and credits
 
 MapleStory and all its art, sprites, icons and game data are by Nexon (originally Wizet). The game art and data used here were extracted from the MapleStory Classic client at `C:/Nexon/Library/maplestorycw` (client version 779, extracted 13 Dec 2026), with our own extractor, `msclassic/apps/hub/tools/wz` (a PKG1 `.wz` reader and an encrypted `.ms` pack reader; `ms-file.mjs` is ported from [WzComparerR2](https://github.com/Kagamia/WzComparerR2), MIT), by or1n. Used non-commercially; all rights belong to Nexon.
