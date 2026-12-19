@@ -21,31 +21,24 @@
 
 ![How the tray works](docs/diagrams/how-it-works.svg)
 
-### Screenshots
+<img src="docs/screenshots/01-menu.png" width="359" alt="The MSClassic tray menu">
 
 **Stack.** A Windows tray program (C#, WinUI 3, one shared program in `shared/tray`) that starts, stops and watches the hub from `config.json`.
-
-#### Tray menu
-
-The real tray menu: server status, open the hub and apps, restart, start and stop, start with Windows, data and log folders.
-
-<img src="docs/screenshots/01-menu.png" width="359" alt="Tray menu">
-
-Dark theme, transparent PNG, one isolated element, rounded corners, tight crop; one light-theme shot per repo.
 
 <!-- showcase:end -->
 
 ## Features
 
+### Tray menu
+Server status, open the hub and apps, restart, start and stop, start with Windows, data and log folders.
+
+<img src="docs/screenshots/01-menu.png" width="359" alt="Tray menu">
+
 ### Server control
-- Starts, stops and restarts the MSClassic hub from the tray menu.
-- Shows the server status in the menu.
-- Restarts the hub when a watched folder changes.
+Starts, stops and restarts the MSClassic hub from the menu, and restarts it when a watched folder changes.
 
 ### Quick access
-- Opens the hub and the apps from the menu: Sin Builder, Scroll Lab, Market and NX Portfolio.
-- Opens the data and log folders.
-- Can start with Windows.
+Opens the hub and the apps (Sin Builder, Scroll Lab, Market and NX Portfolio), the data and log folders, and can start with Windows.
 
 <!-- credits:begin -->
 
