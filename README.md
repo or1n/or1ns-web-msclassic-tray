@@ -35,6 +35,18 @@ Dark theme, transparent PNG, one isolated element, rounded corners, tight crop; 
 
 <!-- showcase:end -->
 
+## Features
+
+### Server control
+- Starts, stops and restarts the MSClassic hub from the tray menu.
+- Shows the server status in the menu.
+- Restarts the hub when a watched folder changes.
+
+### Quick access
+- Opens the hub and the apps from the menu: Sin Builder, Scroll Lab, Market and NX Portfolio.
+- Opens the data and log folders.
+- Can start with Windows.
+
 <!-- credits:begin -->
 
 ## Thanks and credits
