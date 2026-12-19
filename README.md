@@ -23,14 +23,12 @@
 
 ### Screenshots
 
-| Screenshot (planned) | File | What it shows |
+| Screenshot | File | What it shows |
 | --- | --- | --- |
 | 01-menu | `docs/screenshots/01-menu.png` | Tray menu |
 
 Dark theme, transparent PNG, one isolated element, rounded corners, tight crop; one light-theme shot per repo.
-<!-- screenshot slot: uncomment when the files exist
 ![01-menu.png](docs/screenshots/01-menu.png)
--->
 
 <!-- showcase:end -->
 
