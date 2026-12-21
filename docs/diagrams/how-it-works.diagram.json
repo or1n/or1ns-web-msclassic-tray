@@ -1,0 +1,98 @@
+{
+  "title": "Tray program: how it works",
+  "subtitle": "One C# program, two configurations (MSClassic and Personal)",
+  "alt": "Tray program: how it works",
+  "columns": [
+    {
+      "nodes": [
+        {
+          "id": "n0",
+          "title": "config.json",
+          "role": "component",
+          "row": 0,
+          "lines": [
+            "servers, ports, watched folders"
+          ]
+        },
+        {
+          "id": "n5",
+          "title": "Browser pages",
+          "role": "component",
+          "row": 1,
+          "lines": [
+            "opened from the menu"
+          ]
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "n1",
+          "title": "Tray host",
+          "role": "component",
+          "row": 0,
+          "lines": [
+            "menu: open, start, stop"
+          ]
+        },
+        {
+          "id": "n4",
+          "title": "Folder watcher",
+          "role": "component",
+          "row": 1,
+          "lines": [
+            "change restarts the server"
+          ]
+        }
+      ]
+    },
+    {
+      "nodes": [
+        {
+          "id": "n2",
+          "title": "Server runner",
+          "role": "component",
+          "row": 0,
+          "lines": [
+            "node server.mjs, logs, restart"
+          ]
+        },
+        {
+          "id": "n3",
+          "title": "Suite server",
+          "role": "component",
+          "row": 1,
+          "lines": [
+            "one port per suite"
+          ]
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "n0",
+      "to": "n1"
+    },
+    {
+      "from": "n1",
+      "to": "n2"
+    },
+    {
+      "from": "n2",
+      "to": "n3"
+    },
+    {
+      "from": "n4",
+      "to": "n2",
+      "style": "optional"
+    },
+    {
+      "from": "n1",
+      "to": "n5",
+      "reverse": true,
+      "style": "optional"
+    }
+  ]
+}
