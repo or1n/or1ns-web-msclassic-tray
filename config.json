@@ -15,6 +15,33 @@
         "..\\..\\..\\shared\\node",
         "..\\nx-portfolio"
       ],
+      "restartIgnore": [
+        "**/*.test.mjs",
+        "**/*.test.js",
+        "**/tests/**",
+        "**/web/**",
+        "**/docs/**",
+        "**/data/**",
+        "**/logs/**",
+        "**/dist/**",
+        "**/bin/**",
+        "**/obj/**",
+        "**/node_modules/**",
+        "**/.git/**",
+        "**/*.md",
+        "**/*.png",
+        "**/*.jpg",
+        "**/*.svg",
+        "**/*.ico",
+        "**/*.css",
+        "**/*.html",
+        "**/*.log",
+        "**/*.tmp",
+        "**/*.db",
+        "**/*.db-wal",
+        "**/*.db-shm",
+        "**/*.db-journal"
+      ],
       "pages": [
         {
           "name": "Sin Builder",
