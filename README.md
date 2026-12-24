@@ -1,63 +1,72 @@
-# MSClassic Tray (or1ns-web-msclassic-tray)
+# MSClassic Tray
 
-**Windows tray settings that start and stop the MapleStory Classic servers**
+**Windows tray that starts, stops and watches the MapleStory Classic hub**
 
-<!-- shared:begin -->
-> **How this is made.** I'm a software developer (or1n). I build and learn in the open and use AI coding assistants, mainly Claude (Anthropic), to draft, review and explain code. I design, test and decide every change myself. This is stated openly.
-<!-- shared:end -->
+![C#](https://img.shields.io/badge/C#-512BD4?style=flat-square&logo=dotnet&logoColor=white) ![WinUI 3](https://img.shields.io/badge/WinUI_3-0078D4?style=flat-square&logo=windows&logoColor=white) [![Attribution License](https://img.shields.io/badge/licence-Attribution-blue?style=flat-square)](LICENSE)
 
-<!-- showcase:begin -->
+[What it does](#what-it-does) · [Features](#features) · [How it is built](#how-it-is-built) · [Run](#run) · [Security](#security) · [Credits](#credits-and-licence)
 
-[![Open repo](https://img.shields.io/badge/Open%20repo-or1ns--web--msclassic--tray-2ea043?style=for-the-badge&logo=github)](https://github.com/or1n/or1ns-web-msclassic-tray)
+<img src="docs/screenshots/01-menu.png" width="900" alt="MSClassic Tray">
 
-**MSClassic:** [Hub (Wiki)](https://github.com/or1n/or1ns-web-msclassic-hub) · [Sin Builder](https://github.com/or1n/or1ns-web-msclassic-sin-builder) · [Scroll Lab](https://github.com/or1n/or1ns-web-msclassic-scroll-lab) · [Market](https://github.com/or1n/or1ns-web-msclassic-market) · [NX Portfolio](https://github.com/or1n/or1ns-web-msclassic-nx-portfolio) · [Chrome extension](https://github.com/or1n/or1ns-web-msclassic-market-chromium-extension) · [Tray](https://github.com/or1n/or1ns-web-msclassic-tray)  
-**Personal:** [Planner](https://github.com/or1n/or1ns-web-personal-planner) · [Resume Builder](https://github.com/or1n/or1ns-web-personal-resume) · [Invoices](https://github.com/or1n/or1ns-web-personal-invoices) · [Expense Splitter](https://github.com/or1n/or1ns-web-personal-splitter) · [App Inventory](https://github.com/or1n/or1ns-web-personal-app-inventory) · [Tray](https://github.com/or1n/or1ns-web-personal-tray)  
-**Monoframe:** [Monoframe site](https://github.com/or1n/or1ns-web-monoframe)  
-**Shared base:** [Shared UI/UX library](https://github.com/or1n/or1ns-web-shared)
+## What it does
 
-**Theme.** The pixel-art MapleStory style, used only by the MapleStory Classic web apps, MWatch and the Chrome extension. It has a pixel loading bar with percent and time left.
-
-### How the tray works
-
-![How the tray works](docs/diagrams/how-it-works.svg)
-
-<img src="docs/screenshots/01-menu.png" width="359" alt="The MSClassic tray menu">
-
-**Stack.** A Windows tray program (C#, WinUI 3, one shared program in `shared/tray`) that starts, stops and watches the hub from `config.json`.
-
-<!-- showcase:end -->
+- One server, one port: every MSClassic app is a path inside it.
+- Restarts the hub after a crash or a file change, and adopts one started by hand.
 
 ## Features
 
-### Tray menu
-Server status, open the hub and apps, restart, start and stop, start with Windows, data and log folders.
+| Feature | What you get |
+| --- | --- |
+| **Tray menu** | Server status, open the hub and apps, restart, start and stop, start with Windows, data and log folders. |
+| **Server control** | Starts, stops and restarts the MSClassic hub from the menu, and restarts it when a watched folder changes. |
+| **Quick access** | Opens the hub and the apps (Sin Builder, Scroll Lab, Market and NX Portfolio), the data and log folders, and can start with Windows. |
 
-<img src="docs/screenshots/01-menu.png" width="359" alt="Tray menu">
+<details>
+<summary><b>Feature screenshots (1)</b></summary>
+<br>
 
-### Server control
-Starts, stops and restarts the MSClassic hub from the menu, and restarts it when a watched folder changes.
+**Tray menu**
 
-### Quick access
-Opens the hub and the apps (Sin Builder, Scroll Lab, Market and NX Portfolio), the data and log folders, and can start with Windows.
+<img src="docs/screenshots/01-menu.png" width="900" alt="Tray menu">
 
-<!-- credits:begin -->
+</details>
 
-## Thanks and credits
+## How it is built
 
-MapleStory and all its art, sprites, icons and game data are by Nexon (originally Wizet). The game art and data used here were extracted from the MapleStory Classic client at `C:/Nexon/Library/maplestorycw` (client version 779, extracted 13 Dec 2026), with our own extractor, `msclassic/apps/hub/tools/wz` (a PKG1 `.wz` reader and an encrypted `.ms` pack reader; `ms-file.mjs` is ported from [WzComparerR2](https://github.com/Kagamia/WzComparerR2), MIT), by or1n. Used non-commercially; all rights belong to Nexon.
+<img src="docs/diagrams/how-it-works.svg" width="900" alt="How MSClassic Tray works">
 
-<!-- credits:end -->
+| Layer | How |
+| --- | --- |
+| **Tray** | One shared C# / WinUI 3 program (`shared/tray`), configured by `config.json` |
+| **Back end** | Starts the MSClassic hub on port 8770 |
+| **Safety** | Runs only the commands in its own config; the hub listens on this PC only |
+| **Quality** | Restart back-off of 2 to 30 seconds on quick failures |
 
-The settings of the MSClassic tray (one server, the hub; every app is a path inside it, not its own port): which local servers it starts, stops and watches, and which pages it opens.
+## Run
 
-| Server | Port | Pages |
-|---|---|---|
-| MSClassic hub | 8770 | Sin Builder, Scroll Lab, Market (`/compass/`), NX Portfolio |
+```powershell
+shared\tray\publish.ps1 -Only msclassic
+```
 
-- `config.json`: the servers, their folders, ports and watched folders. A change in a watched folder restarts that server.
-- The tray program is shared with the Personal tray: [or1ns-web-shared](https://github.com/or1n/or1ns-web-shared) (`tray/`). Install with `shared\tray\publish.ps1 -Only msclassic`.
+## Security
 
-## Security and licence
+Loopback only. No secrets in the config.
 
-- Your data stays on your computer: the data folder, databases, logs, tokens and exports are git-ignored and never committed. Report a problem privately through GitHub security advisories.
-- Code is (c) or1n under the Attribution License in [LICENSE](LICENSE). MapleStory names and artwork belong to Nexon and Wizet; they appear here only as screenshots and credit.
+Report a problem privately through this repository's GitHub security advisories.
+
+## Related
+
+**MSClassic suite:** [Hub](https://github.com/or1n/or1ns-web-msclassic-hub) · [Sin Builder](https://github.com/or1n/or1ns-web-msclassic-sin-builder) · [Scroll Lab](https://github.com/or1n/or1ns-web-msclassic-scroll-lab) · [Market](https://github.com/or1n/or1ns-web-msclassic-market) · [NX Portfolio](https://github.com/or1n/or1ns-web-msclassic-nx-portfolio) · [Maple Watch](https://github.com/or1n/or1ns-web-msclassic-maple-watch) · [MWatch](https://github.com/or1n/or1ns-web-msclassic-mwatch) · [Chrome extension](https://github.com/or1n/or1ns-web-msclassic-market-chromium-extension)
+
+[All repositories](https://github.com/or1n/or1ns-web-apps) · [Shared UI library](https://github.com/or1n/or1ns-web-shared)
+
+## Credits and licence
+
+MapleStory and its art, sprites, icons and game data are by **Nexon** (originally Wizet). Used non-commercially, as a fan project not affiliated with or endorsed by Nexon.
+
+Code and design by or1n. Licensed under the [Attribution License](LICENSE); third-party material is listed in [CREDITS.md](CREDITS.md).
+
+<!-- shared:begin -->
+> [!NOTE]
+> **How this is made.** I'm a software developer (or1n). I build and learn in the open and use AI coding assistants, mainly Claude (Anthropic), to draft, review and explain code. I design, test and decide every change myself.
+<!-- shared:end -->
