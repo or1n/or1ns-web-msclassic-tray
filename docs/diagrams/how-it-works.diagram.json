@@ -1,6 +1,6 @@
 {
   "title": "Tray program: how it works",
-  "subtitle": "One C# program, two configurations (MSClassic and Personal)",
+  "subtitle": "One C# program, three configurations (MSClassic, Personal, Monoframe)",
   "alt": "Tray program: how it works",
   "columns": [
     {

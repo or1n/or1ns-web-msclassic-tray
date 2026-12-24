@@ -2,7 +2,7 @@
 
 **Windows tray that starts, stops and watches the MapleStory Classic hub**
 
-![C#](https://img.shields.io/badge/C#-512BD4?style=flat-square&logo=dotnet&logoColor=white) ![WinUI 3](https://img.shields.io/badge/WinUI_3-0078D4?style=flat-square&logo=windows&logoColor=white) [![Attribution License](https://img.shields.io/badge/licence-Attribution-blue?style=flat-square)](LICENSE)
+![C#](https://img.shields.io/badge/C#-512BD4?style=flat-square&logo=dotnet&logoColor=white) ![WinUI 3](https://img.shields.io/badge/WinUI_3-0078D4?style=flat-square&logo=windows&logoColor=white) [![Apache 2.0](https://img.shields.io/badge/licence-Apache_2.0-blue?style=flat-square)](LICENSE)
 
 [What it does](#what-it-does) · [Features](#features) · [How it is built](#how-it-is-built) · [Run](#run) · [Security](#security) · [Credits](#credits-and-licence)
 
@@ -19,7 +19,7 @@
 | --- | --- |
 | **Tray menu** | Server status, open the hub and apps, restart, start and stop, start with Windows, data and log folders. |
 | **Server control** | Starts, stops and restarts the MSClassic hub from the menu, and restarts it when a watched folder changes. |
-| **Quick access** | Opens the hub and the apps (Sin Builder, Scroll Lab, Market and NX Portfolio), the data and log folders, and can start with Windows. |
+| **Quick access** | Opens the apps (Sin Builder, Scroll Lab, Market and NX Portfolio), the data and log folders, and can start with Windows. |
 
 <details>
 <summary><b>Feature screenshots (1)</b></summary>
@@ -64,7 +64,7 @@ Report a problem privately through this repository's GitHub security advisories.
 
 MapleStory and its art, sprites, icons and game data are by **Nexon** (originally Wizet). Used non-commercially, as a fan project not affiliated with or endorsed by Nexon.
 
-Code and design by or1n. Licensed under the [Attribution License](LICENSE); third-party material is listed in [CREDITS.md](CREDITS.md).
+Code and design by or1n, under the [Apache License 2.0](LICENSE) ([NOTICE](NOTICE)). Third-party material is listed in [CREDITS.md](CREDITS.md) and keeps its own terms.
 
 <!-- shared:begin -->
 > [!NOTE]

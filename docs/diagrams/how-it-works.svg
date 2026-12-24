@@ -3,7 +3,7 @@
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa7b4"/></marker></defs>
 <rect width="822" height="368" rx="14" fill="#0d1117"/>
 <text x="30" y="36" fill="#f0f6fc" font-size="19" font-weight="700">Tray program: how it works</text>
-<text x="30" y="58" fill="#8b949e" font-size="13">One C# program, two configurations (MSClassic and Personal)</text>
+<text x="30" y="58" fill="#8b949e" font-size="13">One C# program, three configurations (MSClassic, Personal, Monoframe)</text>
 <path d="M263 158L301 158L301 153L315 153" fill="none" stroke="#9aa7b4" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
 <path d="M514 158L552 158L552 153L566 153" fill="none" stroke="#9aa7b4" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
 <path d="M679 188L679 226" fill="none" stroke="#9aa7b4" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>

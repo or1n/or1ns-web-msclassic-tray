@@ -2,12 +2,13 @@
 
 Code, documentation and original design: **[or1n](https://github.com/or1n)**.
 
-## Libraries, fonts and tools
+## Libraries and tools
 
 | What | Used for | Licence |
 | --- | --- | --- |
-| [lit-html](https://lit.dev/) | drawing the pages | BSD-3-Clause |
+| [Windows App SDK](https://github.com/microsoft/WindowsAppSDK) | windows and controls | Microsoft |
+| [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon) | tray icon | MIT |
 
 ## Game material
 
-MapleStory and its art, sprites, icons and game data are by **Nexon** (originally Wizet). Used non-commercially, as a fan project not affiliated with or endorsed by Nexon. Game data and art were read from the owner's own MapleStory Classic client with the extractor in the hub (`tools/wz`); its encrypted-pack reader is ported from [WzComparerR2](https://github.com/Kagamia/WzComparerR2) (MIT).
+MapleStory and its art, sprites, icons, cursors and game data are by **Nexon** (originally Wizet). Used non-commercially, as a fan project not affiliated with or endorsed by Nexon. They are not covered by this repository's licence.
