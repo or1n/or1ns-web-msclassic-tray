@@ -51,11 +51,11 @@
         },
         {
           "name": "Maple Watch",
-          "url": "http://127.0.0.1:8770/hub/maple-watch.html"
+          "url": "http://127.0.0.1:8770/maple-watch/"
         },
         {
           "name": "Wiki",
-          "url": "http://127.0.0.1:8770/hub/"
+          "url": "http://127.0.0.1:8770/wiki/"
         }
       ]
     }
