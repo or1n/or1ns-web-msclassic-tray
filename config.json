@@ -8,40 +8,29 @@
       "port": 8770,
       "open": "http://127.0.0.1:8770/sin-builder/",
       "watch": [
+        "..\\hub\\web\\js\\web-logic.mjs",
         "..\\hub",
         "..\\sin-builder",
         "..\\scroll-lab",
         "..\\market",
         "..\\maple-watch",
         "..\\..\\..\\shared\\node",
-        "..\\nx-portfolio"
+        "..\\nx-portfolio",
+        "..\\..\\..\\shared\\js\\fresh-listings.mjs",
+        "..\\..\\..\\shared\\js\\stat-filter.mjs",
+        "..\\..\\..\\shared\\js\\report-bug.mjs",
+        "..\\..\\..\\shared\\js\\view.mjs",
+        "..\\..\\..\\shared\\js\\no-dom.mjs",
+        "..\\..\\..\\shared\\js\\css-sheet.mjs",
+        "..\\..\\..\\shared\\js\\feedback.mjs",
+        "..\\..\\..\\shared\\js\\tooltip.mjs",
+        "..\\..\\..\\shared\\vendor"
       ],
-      "restartIgnore": [
-        "**/*.test.mjs",
-        "**/*.test.js",
-        "**/tests/**",
-        "**/web/**",
-        "**/docs/**",
-        "**/data/**",
-        "**/logs/**",
-        "**/dist/**",
-        "**/bin/**",
-        "**/obj/**",
-        "**/node_modules/**",
-        "**/.git/**",
-        "**/*.md",
-        "**/*.png",
-        "**/*.jpg",
-        "**/*.svg",
-        "**/*.ico",
-        "**/*.css",
-        "**/*.html",
-        "**/*.log",
-        "**/*.tmp",
-        "**/*.db",
-        "**/*.db-wal",
-        "**/*.db-shm",
-        "**/*.db-journal"
+      "clientOnly": [
+        "**/sin-builder/js/**",
+        "**/scroll-lab/js/**",
+        "**/market/js/**",
+        "**/nx-portfolio/js/**"
       ],
       "pages": [
         {
@@ -59,6 +48,14 @@
         {
           "name": "NX Portfolio",
           "url": "http://127.0.0.1:8770/nx-portfolio/"
+        },
+        {
+          "name": "Maple Watch",
+          "url": "http://127.0.0.1:8770/hub/maple-watch.html"
+        },
+        {
+          "name": "Wiki",
+          "url": "http://127.0.0.1:8770/hub/"
         }
       ]
     }
