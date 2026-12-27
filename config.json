@@ -16,6 +16,7 @@
         "..\\maple-watch",
         "..\\..\\..\\shared\\node",
         "..\\nx-portfolio",
+        "..\\..\\..\\shared\\js\\market-tax.mjs",
         "..\\..\\..\\shared\\js\\fresh-listings.mjs",
         "..\\..\\..\\shared\\js\\stat-filter.mjs",
         "..\\..\\..\\shared\\js\\report-bug.mjs",
