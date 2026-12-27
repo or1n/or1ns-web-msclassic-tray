@@ -6,7 +6,7 @@
 
 [What it does](#what-it-does) · [Features](#features) · [How it is built](#how-it-is-built) · [Run](#run) · [Security](#security) · [Credits](#credits-and-licence)
 
-<img src="docs/screenshots/01-menu.png" width="900" alt="MSClassic Tray">
+<img src="docs/screenshots/01-menu.png" width="260" alt="MSClassic Tray">
 
 ## What it does
 
@@ -27,7 +27,7 @@
 
 **Tray menu**
 
-<img src="docs/screenshots/01-menu.png" width="900" alt="Tray menu">
+<img src="docs/screenshots/01-menu.png" width="260" alt="Tray menu">
 
 </details>
 
