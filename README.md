@@ -6,7 +6,7 @@
 
 [What it does](#what-it-does) · [Features](#features) · [How it is built](#how-it-is-built) · [Run](#run) · [Security](#security) · [Credits](#credits-and-licence)
 
-<img src="docs/screenshots/01-menu.png" width="135" alt="MSClassic Tray">
+<img src="docs/screenshots/01-menu.png" width="166" alt="MSClassic Tray">
 
 ## What it does
 
@@ -19,13 +19,13 @@
 | --- | --- |
 | **Tray menu** | Server status, open the hub and apps, restart, start and stop, start with Windows, data and log folders. |
 | **Server control** | Starts, stops and restarts the MSClassic hub from the menu, and restarts it when a watched folder changes. |
-| **Quick access** | Opens the apps (Sin Builder, Scroll Lab, Market and NX Portfolio), the data and log folders, and can start with Windows. |
+| **Quick access** | Opens the apps (Sin Builder, Scroll Lab, Market, NX Portfolio, Maple Watch and the Wiki), the data and log folders, and can start with Windows. |
 
 ### Feature screenshots
 
 **Tray menu**
 
-<img src="docs/screenshots/01-menu.png" width="135" alt="Tray menu">
+<img src="docs/screenshots/01-menu.png" width="166" alt="Tray menu">
 
 ## How it is built
 
