@@ -1,6 +1,6 @@
 # MSClassic Tray
 
-**Windows tray that starts, stops and watches the MapleStory Classic hub**
+**Windows tray that starts, stops and watches the local server**
 
 ![C#](https://img.shields.io/badge/C%23-512BD4?style=flat-square&logo=dotnet&logoColor=white) ![WinUI 3](https://img.shields.io/badge/WinUI_3-0078D4?style=flat-square&logo=windows&logoColor=white) [![Apache 2.0](https://img.shields.io/badge/licence-Apache_2.0-blue?style=flat-square)](LICENSE)
 
@@ -34,7 +34,7 @@
 | Layer | How |
 | --- | --- |
 | **Tray** | One shared C# / WinUI 3 program (`shared/tray`), configured by `config.json` |
-| **Back end** | Starts the MSClassic hub on port 8770 |
+| **Back end** | Starts the local MSClassic hub |
 | **Safety** | Runs only the commands in its own config; the hub listens on this PC only |
 | **Quality** | Restart back-off of 2 to 30 seconds on quick failures |
 
@@ -43,6 +43,8 @@
 ```powershell
 shared\tray\publish.ps1 -Only msclassic
 ```
+
+Default ports are in `shared/apps.json`. A different port can be set from the tray menu "Port: ... (change...)" and is saved as `ports.json` in the user data folder. The Chrome extension only reaches the hub on the default port unless its `manifest.json` entries are edited; other trays need a restart after a change.
 
 ## Security
 
